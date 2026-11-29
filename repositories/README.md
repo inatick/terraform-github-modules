@@ -9,7 +9,7 @@ repository picks the profiles it uses and can override anything. It calls the
 
 ```hcl
 module "repos" {
-  source = "git::https://github.com/inatick/terraform-github.git//repositories?ref=v2.0.0"
+  source = "git::https://github.com/inatick/terraform-github-modules.git//repositories?ref=v2.0.0"
 
   owner            = "my-org"
   default_profiles = ["base"] # applied to every repository first

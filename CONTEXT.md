@@ -1,6 +1,6 @@
 # Context
 
-`terraform-github` is a public library of reusable OpenTofu modules (compatible
+`terraform-github-modules` is a public library of reusable OpenTofu modules (compatible
 with Terraform) for the `integrations/github` provider. Consumers pin a
 released tag. This repo has no backend and manages no real infrastructure.
 

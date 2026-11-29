@@ -7,7 +7,7 @@ organization rulesets. Planning fails early if `org_name` does not exist.
 
 ```hcl
 module "org" {
-  source   = "git::https://github.com/inatick/terraform-github.git//organization?ref=v2.0.0"
+  source   = "git::https://github.com/inatick/terraform-github-modules.git//organization?ref=v2.0.0"
   org_name = "my-org"
 
   settings = {

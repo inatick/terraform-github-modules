@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Do not open a public issue. Report it privately with GitHub's
-[private vulnerability reporting](https://github.com/inatick/terraform-github/security/advisories/new).
+[private vulnerability reporting](https://github.com/inatick/terraform-github-modules/security/advisories/new).
 Include the affected module and version, and steps to reproduce.
 
 ## Supported versions

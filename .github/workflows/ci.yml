@@ -1,4 +1,4 @@
-# CI for the terraform-github module library.
+# CI for the terraform-github-modules library.
 #
 # Every PR job runs without secrets so that pull requests from forks work.
 # Branch rules should require only the `ci-ok` check; it aggregates the rest,

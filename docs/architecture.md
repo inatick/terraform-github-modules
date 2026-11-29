@@ -2,7 +2,7 @@
 
 ## What this repository is
 
-`terraform-github` is a **library of reusable child modules** for the
+`terraform-github-modules` is a **library of reusable child modules** for the
 `integrations/github` provider. It has no backend and manages no state.
 Infrastructure is planned and applied by *consumer* root configurations that
 pin a release tag. That's why CI here is lint, test and release, with no
