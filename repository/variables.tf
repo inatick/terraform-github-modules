@@ -8,8 +8,9 @@ variable "repository_name" {
   }
 
   validation {
-    condition     = can(regex("^[a-zA-Z0-9-]+$", var.repository_name))
-    error_message = "The repository name can only contain alphanumeric characters, hyphens, and underscores."
+    # The characters GitHub accepts in a repository name. "." and ".." are reserved.
+    condition     = can(regex("^[A-Za-z0-9._-]{1,100}$", var.repository_name)) && !contains([".", ".."], var.repository_name)
+    error_message = "The repository name can only contain letters, digits, hyphens, underscores and dots, must be at most 100 characters, and can't be \".\" or \"..\"."
   }
 }
 
