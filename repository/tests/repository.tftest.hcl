@@ -68,6 +68,43 @@ run "rejects_invalid_repository_name" {
   ]
 }
 
+run "accepts_underscores_and_dots" {
+  command = plan
+
+  variables {
+    repository_name = "my_repo.v2-x"
+  }
+
+  assert {
+    condition     = github_repository.this.name == "my_repo.v2-x"
+    error_message = "Underscores and dots are valid in repository names."
+  }
+}
+
+run "rejects_reserved_dot_name" {
+  command = plan
+
+  variables {
+    repository_name = ".."
+  }
+
+  expect_failures = [
+    var.repository_name,
+  ]
+}
+
+run "rejects_name_over_100_characters" {
+  command = plan
+
+  variables {
+    repository_name = "a${join("", [for i in range(100) : "b"])}"
+  }
+
+  expect_failures = [
+    var.repository_name,
+  ]
+}
+
 run "outputs_repository_name" {
   assert {
     condition     = output.repository_name == "test-repo"
