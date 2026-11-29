@@ -132,6 +132,54 @@ variable "license_template" {
   nullable    = false
 }
 
+variable "merge_commit_title" {
+  type        = string
+  default     = "MERGE_MESSAGE"
+  description = "Title of merge commits: PR_TITLE or MERGE_MESSAGE. MERGE_MESSAGE needs merge_commit_message = \"PR_TITLE\". The default is GitHub's."
+  nullable    = false
+
+  validation {
+    condition     = contains(["PR_TITLE", "MERGE_MESSAGE"], var.merge_commit_title)
+    error_message = "merge_commit_title must be \"PR_TITLE\" or \"MERGE_MESSAGE\"."
+  }
+}
+
+variable "merge_commit_message" {
+  type        = string
+  default     = "PR_TITLE"
+  description = "Body of merge commits: PR_BODY, PR_TITLE or BLANK. The default is GitHub's."
+  nullable    = false
+
+  validation {
+    condition     = contains(["PR_BODY", "PR_TITLE", "BLANK"], var.merge_commit_message)
+    error_message = "merge_commit_message must be \"PR_BODY\", \"PR_TITLE\" or \"BLANK\"."
+  }
+}
+
+variable "squash_merge_commit_title" {
+  type        = string
+  default     = "COMMIT_OR_PR_TITLE"
+  description = "Title of squash merge commits: PR_TITLE or COMMIT_OR_PR_TITLE. COMMIT_OR_PR_TITLE needs squash_merge_commit_message = \"COMMIT_MESSAGES\". The default is GitHub's."
+  nullable    = false
+
+  validation {
+    condition     = contains(["PR_TITLE", "COMMIT_OR_PR_TITLE"], var.squash_merge_commit_title)
+    error_message = "squash_merge_commit_title must be \"PR_TITLE\" or \"COMMIT_OR_PR_TITLE\"."
+  }
+}
+
+variable "squash_merge_commit_message" {
+  type        = string
+  default     = "COMMIT_MESSAGES"
+  description = "Body of squash merge commits: PR_BODY, COMMIT_MESSAGES or BLANK. The default is GitHub's."
+  nullable    = false
+
+  validation {
+    condition     = contains(["PR_BODY", "COMMIT_MESSAGES", "BLANK"], var.squash_merge_commit_message)
+    error_message = "squash_merge_commit_message must be \"PR_BODY\", \"COMMIT_MESSAGES\" or \"BLANK\"."
+  }
+}
+
 variable "rulesets" {
   description = <<-EOT
     Repository rulesets, keyed by ruleset name. Each ruleset targets branches
