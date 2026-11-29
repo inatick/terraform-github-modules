@@ -86,9 +86,10 @@ automatically. Release notes are on the
 [Releases](https://github.com/inatick/terraform-github-modules/releases) page.
 
 **Renamed** (2026-11-29): this repository was `inatick/terraform-github`.
-GitHub redirects the old URL, so existing `source` addresses keep working, but
-update them to `git::https://github.com/inatick/terraform-github-modules.git//<module>?ref=<tag>`.
-Tags are unchanged.
+The old URL no longer redirects, so `tofu init` fails with "repository not
+found" for `source` addresses that use it. Change them to
+`git::https://github.com/inatick/terraform-github-modules.git//<module>?ref=<tag>`.
+Tags are unchanged, so keep the same `?ref=`.
 
 **Provider `>= 6.12`** (from `v2.2.0`): the `repository` and `repositories`
 modules need `integrations/github` `6.12` or later, for
