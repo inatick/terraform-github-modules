@@ -1,4 +1,4 @@
-# Pre-commit hooks for terraform-github (OpenTofu). CI runs the same hooks.
+# Pre-commit hooks for terraform-github-modules (OpenTofu). CI runs the same hooks.
 # Install: pip install pre-commit && pre-commit install
 default_install_hook_types:
   - pre-commit

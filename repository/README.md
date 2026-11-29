@@ -11,7 +11,7 @@ To apply the same configuration to many repositories, use the
 
 ```hcl
 module "repo" {
-  source = "git::https://github.com/inatick/terraform-github.git//repository?ref=v2.0.0"
+  source = "git::https://github.com/inatick/terraform-github-modules.git//repository?ref=v2.0.0"
 
   repository_name = "my-new-repo"
   description     = "A sample repository"

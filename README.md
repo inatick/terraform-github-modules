@@ -1,7 +1,7 @@
-# terraform-github
+# terraform-github-modules
 
-[![CI](https://github.com/inatick/terraform-github/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/inatick/terraform-github/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/inatick/terraform-github?sort=semver)](https://github.com/inatick/terraform-github/releases)
+[![CI](https://github.com/inatick/terraform-github-modules/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/inatick/terraform-github-modules/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/inatick/terraform-github-modules?sort=semver)](https://github.com/inatick/terraform-github-modules/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Reusable OpenTofu modules for managing GitHub organizations, teams, repositories
@@ -28,7 +28,7 @@ Reference a module by its subdirectory and pin a released tag:
 
 ```hcl
 module "repos" {
-  source = "git::https://github.com/inatick/terraform-github.git//repositories?ref=v2.0.0"
+  source = "git::https://github.com/inatick/terraform-github-modules.git//repositories?ref=v2.0.0"
 
   owner            = "my-org"
   default_profiles = ["protected"]
@@ -83,7 +83,12 @@ if a private repository on GitHub Free has rulesets, unless you set
 The whole repository has one [semantic version](https://semver.org/). Every
 merge to `main` that contains a `fix:` or `feat:` change is released
 automatically. Release notes are on the
-[Releases](https://github.com/inatick/terraform-github/releases) page.
+[Releases](https://github.com/inatick/terraform-github-modules/releases) page.
+
+**Renamed** (2026-11-29): this repository was `inatick/terraform-github`.
+GitHub redirects the old URL, so existing `source` addresses keep working, but
+update them to `git::https://github.com/inatick/terraform-github-modules.git//<module>?ref=<tag>`.
+Tags are unchanged.
 
 **Provider `>= 6.12`** (from `v2.2.0`): the `repository` and `repositories`
 modules need `integrations/github` `6.12` or later, for
@@ -126,7 +131,7 @@ repository is recreated. Each module call has its own `?ref=`, so you can keep
 
    ```hcl
    module "repo" {
-     source = "git::https://github.com/inatick/terraform-github.git//repository?ref=v2.0.0"
+     source = "git::https://github.com/inatick/terraform-github-modules.git//repository?ref=v2.0.0"
 
      repository_name = "api-service"
      rulesets = {
