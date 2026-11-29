@@ -178,6 +178,7 @@ design decisions.
 | `allow_merge_commit` | repository | `false` | Allowed merge strategy |
 | `allow_rebase_merge` | repository | `false` | Allowed merge strategy |
 | `archive_on_destroy` | repository | `true` | Archive rather than delete on destroy |
+| `merge_commit_title`, `merge_commit_message`, `squash_merge_commit_title`, `squash_merge_commit_message` | repository | GitHub's defaults | Commit title and body for merge and squash merges |
 | `rulesets.*.rules.deletion` | repository | `true` | Block deleting the branch or tag |
 | `rulesets.*.rules.non_fast_forward` | repository | `true` | Block force pushes |
 | `on_unsupported_rulesets` | repositories | `"fail"` | Fail the plan for rulesets GitHub Free can't apply |

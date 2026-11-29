@@ -84,5 +84,10 @@ module "repository" {
   is_template            = try(each.value.settings.is_template, null)
   gitignore_template     = try(each.value.settings.gitignore_template, null)
   license_template       = try(each.value.settings.license_template, null)
-  rulesets               = contains(local.skip_rulesets, each.key) ? {} : each.value.rulesets
+
+  merge_commit_title          = try(each.value.settings.merge_commit_title, null)
+  merge_commit_message        = try(each.value.settings.merge_commit_message, null)
+  squash_merge_commit_title   = try(each.value.settings.squash_merge_commit_title, null)
+  squash_merge_commit_message = try(each.value.settings.squash_merge_commit_message, null)
+  rulesets                    = contains(local.skip_rulesets, each.key) ? {} : each.value.rulesets
 }

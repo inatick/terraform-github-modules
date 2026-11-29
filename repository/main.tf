@@ -17,6 +17,11 @@ resource "github_repository" "this" {
   is_template            = var.is_template
   gitignore_template     = var.gitignore_template
   license_template       = var.license_template
+
+  merge_commit_title          = var.merge_commit_title
+  merge_commit_message        = var.merge_commit_message
+  squash_merge_commit_title   = var.squash_merge_commit_title
+  squash_merge_commit_message = var.squash_merge_commit_message
 }
 
 locals {

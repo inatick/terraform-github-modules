@@ -189,3 +189,29 @@ run "rejects_bad_on_unsupported_rulesets" {
 
   expect_failures = [var.on_unsupported_rulesets]
 }
+
+run "commit_message_settings_merge_from_profiles" {
+  command = plan
+
+  variables {
+    default_profiles = ["pr-title-squash"]
+    profiles = {
+      pr-title-squash = {
+        settings = { squash_merge_commit_title = "PR_TITLE", squash_merge_commit_message = "PR_BODY" }
+      }
+    }
+    repositories = {
+      inherits  = {}
+      overrides = { settings = { squash_merge_commit_message = "BLANK" } }
+    }
+  }
+
+  assert {
+    condition = (
+      module.repository["inherits"].repository_name == "inherits" &&
+      local.resolved["inherits"].settings == { squash_merge_commit_title = "PR_TITLE", squash_merge_commit_message = "PR_BODY" } &&
+      local.resolved["overrides"].settings == { squash_merge_commit_title = "PR_TITLE", squash_merge_commit_message = "BLANK" }
+    )
+    error_message = "Commit message settings should merge from profiles key by key."
+  }
+}
