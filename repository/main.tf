@@ -22,6 +22,19 @@ resource "github_repository" "this" {
   merge_commit_message        = var.merge_commit_message
   squash_merge_commit_title   = var.squash_merge_commit_title
   squash_merge_commit_message = var.squash_merge_commit_message
+
+  # null leaves the topics on GitHub as they are.
+  topics = var.topics
+}
+
+# The provider's vulnerability_alerts argument on github_repository is
+# deprecated in favour of this resource. It exists only when the input is set:
+# destroying it turns alerts off.
+resource "github_repository_vulnerability_alerts" "this" {
+  count = var.vulnerability_alerts == null ? 0 : 1
+
+  repository = github_repository.this.name
+  enabled    = var.vulnerability_alerts
 }
 
 locals {

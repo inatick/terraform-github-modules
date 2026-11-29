@@ -181,6 +181,28 @@ variable "squash_merge_commit_message" {
   }
 }
 
+variable "vulnerability_alerts" {
+  type        = bool
+  default     = null
+  description = "Whether Dependabot alerts are enabled. null (the default) leaves them as they are on GitHub. Changing a set value back to null turns alerts off, because the provider disables them when it stops managing them."
+}
+
+variable "topics" {
+  type        = set(string)
+  default     = null
+  description = "The repository's topics. null (the default) leaves them as they are on GitHub. When set, it replaces all topics."
+
+  validation {
+    condition     = var.topics == null || try(length(var.topics) >= 1 && length(var.topics) <= 20, false)
+    error_message = "topics must list between 1 and 20 topics, or be null. The provider treats an empty list as unset, so it can't remove all topics."
+  }
+
+  validation {
+    condition     = var.topics == null || alltrue([for t in coalesce(var.topics, []) : can(regex("^[a-z0-9][a-z0-9-]{0,49}$", t))])
+    error_message = "Each topic must be lowercase letters, digits and hyphens, start with a letter or digit, and be at most 50 characters."
+  }
+}
+
 variable "rulesets" {
   description = <<-EOT
     Repository rulesets, keyed by ruleset name. Each ruleset targets branches

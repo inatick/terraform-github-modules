@@ -215,3 +215,29 @@ run "commit_message_settings_merge_from_profiles" {
     error_message = "Commit message settings should merge from profiles key by key."
   }
 }
+
+run "alerts_and_topics_merge_from_profiles" {
+  command = plan
+
+  variables {
+    default_profiles = ["secure"]
+    profiles = {
+      secure = {
+        settings = { vulnerability_alerts = true, topics = ["terraform"] }
+      }
+    }
+    repositories = {
+      inherits  = {}
+      overrides = { settings = { vulnerability_alerts = false, topics = ["golang", "cli"] } }
+    }
+  }
+
+  assert {
+    condition = (
+      module.repository["inherits"].repository_name == "inherits" &&
+      local.resolved["inherits"].settings == { vulnerability_alerts = true, topics = toset(["terraform"]) } &&
+      local.resolved["overrides"].settings == { vulnerability_alerts = false, topics = toset(["golang", "cli"]) }
+    )
+    error_message = "vulnerability_alerts and topics should merge from profiles, and a repository's topics should replace the profile's."
+  }
+}

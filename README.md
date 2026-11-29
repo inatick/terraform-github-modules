@@ -76,7 +76,7 @@ if a private repository on GitHub Free has rulesets, unless you set
 |------|-----------|--------------|
 | OpenTofu (primary) | `>= 1.8.0` | version in [`.opentofu-version`](.opentofu-version) |
 | Terraform | `>= 1.8.0` | version in [`.terraform-version`](.terraform-version) |
-| `integrations/github` provider | `~> 6.0` | |
+| `integrations/github` provider | `~> 6.12` (`organization`: `~> 6.0`) | |
 
 ## Versioning and upgrading
 
@@ -84,6 +84,11 @@ The whole repository has one [semantic version](https://semver.org/). Every
 merge to `main` that contains a `fix:` or `feat:` change is released
 automatically. Release notes are on the
 [Releases](https://github.com/inatick/terraform-github/releases) page.
+
+**Provider `>= 6.12`** (from `v2.2.0`): the `repository` and `repositories`
+modules need `integrations/github` `6.12` or later, for
+`github_repository_vulnerability_alerts`. If your lock file pins an older
+provider, run `tofu init -upgrade`.
 
 **Upgrading from `v0.x`** (`v0.0.1`, `v0.1.0`) (breaking changes in `v1.0.0`):
 
@@ -179,6 +184,8 @@ design decisions.
 | `allow_rebase_merge` | repository | `false` | Allowed merge strategy |
 | `archive_on_destroy` | repository | `true` | Archive rather than delete on destroy |
 | `merge_commit_title`, `merge_commit_message`, `squash_merge_commit_title`, `squash_merge_commit_message` | repository | GitHub's defaults | Commit title and body for merge and squash merges |
+| `topics` | repository | `null` (unmanaged) | Repository topics; when set, replaces them all |
+| `vulnerability_alerts` | repository | `null` (unmanaged) | Dependabot alerts on or off |
 | `rulesets.*.rules.deletion` | repository | `true` | Block deleting the branch or tag |
 | `rulesets.*.rules.non_fast_forward` | repository | `true` | Block force pushes |
 | `on_unsupported_rulesets` | repositories | `"fail"` | Fail the plan for rulesets GitHub Free can't apply |
