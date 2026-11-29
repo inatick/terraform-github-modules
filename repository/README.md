@@ -97,6 +97,26 @@ rulesets = {
 }
 ```
 
+## Topics and vulnerability alerts
+
+Both are left as they are on GitHub unless you set them, so existing
+repositories plan with no changes.
+
+```hcl
+topics               = ["terraform", "terraform-module"]
+vulnerability_alerts = true
+```
+
+- `topics` replaces all of the repository's topics. It must list 1 to 20
+  topics; the provider treats an empty list as unset, so it can't remove every
+  topic.
+- `vulnerability_alerts` turns Dependabot alerts on (`true`) or off (`false`)
+  through the `github_repository_vulnerability_alerts` resource (provider
+  `>= 6.12`), which replaces the deprecated `vulnerability_alerts` argument on
+  `github_repository`. Changing a set value back to `null` destroys that
+  resource, and **the provider turns alerts off when it does**. Set `false`
+  explicitly if that's what you want, or keep the value.
+
 ## Destroying a repository
 
 `archive_on_destroy` defaults to `true`, so removing a repository from your configuration archives it on GitHub instead of deleting it. The archived repository keeps its name: creating a repository with the same name later fails until you unarchive it (and import it) or delete it by hand. Set `archive_on_destroy = false` to delete repositories on destroy.
@@ -107,13 +127,13 @@ rulesets = {
 | Name | Version |
 | ---- | ------- |
 | terraform | >= 1.8.0 |
-| github | ~> 6.0 |
+| github | ~> 6.12 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
-| github | ~> 6.0 |
+| github | ~> 6.12 |
 
 ## Resources
 
@@ -121,6 +141,7 @@ rulesets = {
 | ---- | ---- |
 | [github_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository) | resource |
 | [github_repository_ruleset.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset) | resource |
+| [github_repository_vulnerability_alerts.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_vulnerability_alerts) | resource |
 
 ## Inputs
 
@@ -149,6 +170,8 @@ rulesets = {
 | rulesets | Repository rulesets, keyed by ruleset name. Each ruleset targets branches<br/>(default) or tags. `include` defaults to the default branch for branch<br/>rulesets and to all tags for tag rulesets. Rulesets on private<br/>repositories need a paid GitHub plan. | <pre>map(object({<br/>    target      = optional(string, "branch")<br/>    enforcement = optional(string, "active")<br/>    include     = optional(list(string))<br/>    exclude     = optional(list(string), [])<br/>    bypass_actors = optional(list(object({<br/>      actor_type  = string<br/>      actor_id    = optional(number)<br/>      bypass_mode = optional(string, "always")<br/>    })), [])<br/>    # BEGIN shared-rules-type<br/>    rules = optional(object({<br/>      creation                = optional(bool)<br/>      update                  = optional(bool)<br/>      deletion                = optional(bool, true)<br/>      non_fast_forward        = optional(bool, true)<br/>      required_linear_history = optional(bool)<br/>      required_signatures     = optional(bool)<br/>      pull_request = optional(object({<br/>        required_approving_review_count   = optional(number, 1)<br/>        dismiss_stale_reviews_on_push     = optional(bool, true)<br/>        require_code_owner_review         = optional(bool, false)<br/>        require_last_push_approval        = optional(bool, false)<br/>        required_review_thread_resolution = optional(bool, true)<br/>        allowed_merge_methods             = optional(list(string))<br/>      }))<br/>      required_status_checks = optional(object({<br/>        strict                   = optional(bool, false)<br/>        do_not_enforce_on_create = optional(bool, false)<br/>        checks = list(object({<br/>          context        = string<br/>          integration_id = optional(number)<br/>        }))<br/>      }))<br/>    }), {})<br/>    # END shared-rules-type<br/>  }))</pre> | `{}` | no |
 | squash\_merge\_commit\_message | Body of squash merge commits: PR\_BODY, COMMIT\_MESSAGES or BLANK. The default is GitHub's. | `string` | `"COMMIT_MESSAGES"` | no |
 | squash\_merge\_commit\_title | Title of squash merge commits: PR\_TITLE or COMMIT\_OR\_PR\_TITLE. COMMIT\_OR\_PR\_TITLE needs squash\_merge\_commit\_message = "COMMIT\_MESSAGES". The default is GitHub's. | `string` | `"COMMIT_OR_PR_TITLE"` | no |
+| topics | The repository's topics. null (the default) leaves them as they are on GitHub. When set, it replaces all topics. | `set(string)` | `null` | no |
+| vulnerability\_alerts | Whether Dependabot alerts are enabled. null (the default) leaves them as they are on GitHub. Changing a set value back to null turns alerts off, because the provider disables them when it stops managing them. | `bool` | `null` | no |
 
 ## Outputs
 

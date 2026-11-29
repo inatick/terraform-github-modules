@@ -89,5 +89,7 @@ module "repository" {
   merge_commit_message        = try(each.value.settings.merge_commit_message, null)
   squash_merge_commit_title   = try(each.value.settings.squash_merge_commit_title, null)
   squash_merge_commit_message = try(each.value.settings.squash_merge_commit_message, null)
+  vulnerability_alerts        = try(each.value.settings.vulnerability_alerts, null)
+  topics                      = try(each.value.settings.topics, null)
   rulesets                    = contains(local.skip_rulesets, each.key) ? {} : each.value.rulesets
 }

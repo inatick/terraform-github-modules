@@ -179,3 +179,91 @@ run "rejects_invalid_commit_message_settings" {
     var.squash_merge_commit_message,
   ]
 }
+
+run "alerts_and_topics_are_unmanaged_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(github_repository_vulnerability_alerts.this) == 0
+    error_message = "Vulnerability alerts should not be managed unless vulnerability_alerts is set."
+  }
+
+  assert {
+    condition     = var.topics == null
+    error_message = "Topics should be left unset (unmanaged) by default."
+  }
+}
+
+run "vulnerability_alerts_follow_the_input" {
+  command = plan
+
+  variables {
+    vulnerability_alerts = true
+  }
+
+  assert {
+    condition     = length(github_repository_vulnerability_alerts.this) == 1 && github_repository_vulnerability_alerts.this[0].enabled == true
+    error_message = "vulnerability_alerts = true should enable alerts."
+  }
+
+  assert {
+    condition     = github_repository_vulnerability_alerts.this[0].repository == "test-repo"
+    error_message = "The alerts resource should target this repository."
+  }
+}
+
+run "vulnerability_alerts_can_be_disabled" {
+  command = plan
+
+  variables {
+    vulnerability_alerts = false
+  }
+
+  assert {
+    condition     = length(github_repository_vulnerability_alerts.this) == 1 && github_repository_vulnerability_alerts.this[0].enabled == false
+    error_message = "vulnerability_alerts = false should manage alerts as off."
+  }
+}
+
+run "topics_follow_the_input" {
+  command = plan
+
+  variables {
+    topics = ["terraform", "github-0"]
+  }
+
+  assert {
+    condition     = github_repository.this.topics == toset(["terraform", "github-0"])
+    error_message = "Topics should follow the input."
+  }
+}
+
+run "rejects_empty_topics" {
+  command = plan
+
+  variables {
+    topics = []
+  }
+
+  expect_failures = [var.topics]
+}
+
+run "rejects_invalid_topic" {
+  command = plan
+
+  variables {
+    topics = ["Terraform", "-leading-hyphen"]
+  }
+
+  expect_failures = [var.topics]
+}
+
+run "rejects_more_than_20_topics" {
+  command = plan
+
+  variables {
+    topics = [for i in range(21) : "topic-${i}"]
+  }
+
+  expect_failures = [var.topics]
+}

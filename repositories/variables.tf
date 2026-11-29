@@ -39,6 +39,8 @@ variable "profiles" {
       merge_commit_message        = optional(string)
       squash_merge_commit_title   = optional(string)
       squash_merge_commit_message = optional(string)
+      vulnerability_alerts        = optional(bool)
+      topics                      = optional(set(string))
     }), {})
     # END settings-type
     # BEGIN shared-ruleset-type
@@ -115,6 +117,8 @@ variable "repositories" {
       merge_commit_message        = optional(string)
       squash_merge_commit_title   = optional(string)
       squash_merge_commit_message = optional(string)
+      vulnerability_alerts        = optional(bool)
+      topics                      = optional(set(string))
     }), {})
     # END settings-type
     # BEGIN shared-ruleset-type

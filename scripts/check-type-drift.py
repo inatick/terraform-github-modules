@@ -73,11 +73,11 @@ ok &= compare("rules type", rules[0], rules[1:])
 
 inputs = {
     name: typ
-    for name, typ in re.findall(r'variable "(\w+)" \{.*?\n  type\s*=\s*(\w+)', read("repository/variables.tf"), re.S)
+    for name, typ in re.findall(r'variable "(\w+)" \{.*?\n  type\s*=\s*(\w+(?:\(\w+\))?)', read("repository/variables.tf"), re.S)
     if name not in EXCLUDED_INPUTS
 }
 for block in blocks("repositories/variables.tf", "settings-type"):
-    attrs = dict(re.findall(r"^(\w+)\s*=\s*optional\((\w+)\)$", "\n".join(block), re.M))
+    attrs = dict(re.findall(r"^(\w+)\s*=\s*optional\((\w+(?:\(\w+\))?)\)$", "\n".join(block), re.M))
     if attrs != inputs:
         ok = False
         print("settings type in repositories/variables.tf doesn't match repository/ inputs:")
