@@ -84,3 +84,12 @@ run "rejects_invalid_org_name" {
     var.org_name,
   ]
 }
+
+run "org_lookup_is_summary_only" {
+  command = plan
+
+  assert {
+    condition     = data.github_organization.this.summary_only == true
+    error_message = "The organization lookup must use summary_only, so it doesn't read member emails."
+  }
+}
