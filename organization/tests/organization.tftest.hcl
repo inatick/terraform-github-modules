@@ -26,6 +26,29 @@ run "settings_are_passed_through" {
   }
 }
 
+run "pages_settings_are_independent" {
+  command = plan
+
+  variables {
+    settings = {
+      billing_email                    = "billing@example.com"
+      members_can_create_pages         = false
+      members_can_create_public_pages  = true
+      members_can_create_private_pages = true
+    }
+  }
+
+  assert {
+    condition     = github_organization_settings.this.members_can_create_pages == false
+    error_message = "members_can_create_pages should follow its own input, not members_can_create_public_pages."
+  }
+
+  assert {
+    condition     = github_organization_settings.this.members_can_create_public_pages == true && github_organization_settings.this.members_can_create_private_pages == true
+    error_message = "The public and private Pages settings should follow their inputs."
+  }
+}
+
 run "teams_and_memberships_fan_out" {
   command = plan
 
