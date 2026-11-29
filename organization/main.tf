@@ -2,6 +2,10 @@
 # tflint-ignore: terraform_unused_declarations
 data "github_organization" "this" {
   name = var.org_name
+  # Only the organization's existence is checked. Without summary_only the
+  # provider also reads every member's email, which needs the user:email or
+  # read:user scope and fails with a GitHub App token.
+  summary_only = true
 }
 
 resource "github_organization_settings" "this" {
