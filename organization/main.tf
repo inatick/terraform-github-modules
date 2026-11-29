@@ -20,7 +20,7 @@ resource "github_organization_settings" "this" {
   members_can_create_public_repositories                       = var.settings.members_can_create_public_repositories
   members_can_create_private_repositories                      = var.settings.members_can_create_private_repositories
   members_can_create_internal_repositories                     = var.settings.members_can_create_internal_repositories
-  members_can_create_pages                                     = var.settings.members_can_create_public_pages
+  members_can_create_pages                                     = var.settings.members_can_create_pages
   members_can_create_public_pages                              = var.settings.members_can_create_public_pages
   members_can_create_private_pages                             = var.settings.members_can_create_private_pages
   members_can_fork_private_repositories                        = var.settings.members_can_fork_private_repositories
