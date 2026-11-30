@@ -193,6 +193,19 @@ run "rejects_push_target" {
   expect_failures = [var.rulesets]
 }
 
+run "accepts_user_bypass_actor" {
+  command = plan
+
+  variables {
+    rulesets = { main = { bypass_actors = [{ actor_type = "User", actor_id = 42 }] } }
+  }
+
+  assert {
+    condition     = github_repository_ruleset.this["main"].bypass_actors[0].actor_type == "User" && github_repository_ruleset.this["main"].bypass_actors[0].actor_id == 42
+    error_message = "A User bypass actor should be rendered."
+  }
+}
+
 run "rejects_unknown_actor_type" {
   command = plan
 

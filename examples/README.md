@@ -30,7 +30,7 @@ make init plan summarise
 | Name | Version |
 | ---- | ------- |
 | terraform | >= 1.8.0 |
-| github | ~> 6.12 |
+| github | ~> 6.13 |
 
 ## Providers
 
