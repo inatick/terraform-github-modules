@@ -241,3 +241,18 @@ run "alerts_and_topics_merge_from_profiles" {
     error_message = "vulnerability_alerts and topics should merge from profiles, and a repository's topics should replace the profile's."
   }
 }
+
+run "secret_scanning_is_kept_on_paid_plans" {
+  command = plan
+
+  variables {
+    repositories = {
+      private-app = { settings = { secret_scanning = true, secret_scanning_push_protection = true } }
+    }
+  }
+
+  assert {
+    condition     = length(local.drop_secret_scanning) == 0
+    error_message = "Secret scanning settings should reach private repositories on paid plans."
+  }
+}

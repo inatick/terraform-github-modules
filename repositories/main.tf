@@ -48,6 +48,20 @@ locals {
     if length(r.rulesets) > 0 && try(r.settings.is_private, true)
   ])
 
+  # Private repositories that turn on secret scanning or push protection, which
+  # GitHub Free rejects, and those that only turn them off.
+  private_with_secret_scanning = sort([
+    for name, r in local.resolved : name
+    if try(r.settings.is_private, true) && anytrue([
+      try(r.settings.secret_scanning, false),
+      try(r.settings.secret_scanning_push_protection, false),
+    ])
+  ])
+  drop_secret_scanning = local.on_free_plan ? [
+    for name, r in local.resolved : name
+    if try(r.settings.is_private, true) && !contains(local.private_with_secret_scanning, name)
+  ] : []
+
   on_free_plan  = lower(data.github_organization.this.plan) == "free"
   skip_rulesets = local.on_free_plan && var.on_unsupported_rulesets == "skip" ? local.private_with_rulesets : []
 }
@@ -65,6 +79,11 @@ data "github_organization" "this" {
     postcondition {
       condition     = lower(self.plan) != "free" || var.on_unsupported_rulesets == "skip" || length(local.private_with_rulesets) == 0
       error_message = "The ${var.owner} organization is on the GitHub Free plan, and rulesets require GitHub Team for private repositories: ${join(", ", local.private_with_rulesets)}. Make each repository public, remove its rulesets, set on_unsupported_rulesets = \"skip\", or upgrade the plan."
+    }
+
+    postcondition {
+      condition     = lower(self.plan) != "free" || length(local.private_with_secret_scanning) == 0
+      error_message = "The ${var.owner} organization is on the GitHub Free plan, where secret scanning only works on public repositories. Set secret_scanning and secret_scanning_push_protection to false for: ${join(", ", local.private_with_secret_scanning)}. Or make the repository public, or upgrade the plan."
     }
   }
 }
@@ -97,7 +116,13 @@ module "repository" {
   squash_merge_commit_title   = try(each.value.settings.squash_merge_commit_title, null)
   squash_merge_commit_message = try(each.value.settings.squash_merge_commit_message, null)
   vulnerability_alerts        = try(each.value.settings.vulnerability_alerts, null)
-  topics                      = try(each.value.settings.topics, null)
+  dependabot_security_updates = try(each.value.settings.dependabot_security_updates, null)
+
+  # Already off, and not available, on private repositories on GitHub Free.
+  secret_scanning                 = contains(local.drop_secret_scanning, each.key) ? null : try(each.value.settings.secret_scanning, null)
+  secret_scanning_push_protection = contains(local.drop_secret_scanning, each.key) ? null : try(each.value.settings.secret_scanning_push_protection, null)
+
+  topics = try(each.value.settings.topics, null)
 
   actions_enabled                  = try(each.value.settings.actions_enabled, null)
   allowed_actions                  = try(each.value.settings.allowed_actions, null)

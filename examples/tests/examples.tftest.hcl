@@ -30,6 +30,20 @@ run "actions_settings" {
   }
 }
 
+run "security_settings" {
+  command = plan
+
+  assert {
+    condition     = module.repos.resolved["terraform-modules"].settings.secret_scanning && !contains(keys(module.repos.resolved["my-app"].settings), "secret_scanning")
+    error_message = "Only repositories using the public-module profile should get secret scanning."
+  }
+
+  assert {
+    condition     = alltrue([for r in module.repos.resolved : r.settings.dependabot_security_updates])
+    error_message = "Every repository should inherit Dependabot security updates."
+  }
+}
+
 run "team_access" {
   command = plan
 

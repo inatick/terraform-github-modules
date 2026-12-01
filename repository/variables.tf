@@ -187,6 +187,24 @@ variable "vulnerability_alerts" {
   description = "Whether Dependabot alerts are enabled. null (the default) leaves them as they are on GitHub. Changing a set value back to null turns alerts off, because the provider disables them when it stops managing them."
 }
 
+variable "dependabot_security_updates" {
+  type        = bool
+  default     = null
+  description = "Whether Dependabot opens pull requests that fix vulnerable dependencies. Needs Dependabot alerts (vulnerability_alerts). null (the default) leaves it as it is on GitHub. Changing a set value back to null turns it off, because the provider disables it when it stops managing it."
+}
+
+variable "secret_scanning" {
+  type        = bool
+  default     = null
+  description = "Whether secret scanning is enabled. Set it together with secret_scanning_push_protection, or leave both null (the default) to leave them as they are on GitHub. Private repositories need a paid GitHub plan and license."
+}
+
+variable "secret_scanning_push_protection" {
+  type        = bool
+  default     = null
+  description = "Whether pushes that contain secrets are blocked. Set it together with secret_scanning."
+}
+
 variable "topics" {
   type        = set(string)
   default     = null

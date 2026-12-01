@@ -25,6 +25,32 @@ resource "github_repository" "this" {
 
   # null leaves the topics on GitHub as they are.
   topics = var.topics
+
+  # The provider always reads both statuses, so both are set or neither is.
+  # Without the block, GitHub's values are left as they are.
+  dynamic "security_and_analysis" {
+    for_each = local.manage_secret_scanning ? [1] : []
+    content {
+      secret_scanning {
+        status = coalesce(var.secret_scanning, false) ? "enabled" : "disabled"
+      }
+      secret_scanning_push_protection {
+        status = coalesce(var.secret_scanning_push_protection, false) ? "enabled" : "disabled"
+      }
+    }
+  }
+
+  lifecycle {
+    # Defaulting the unset one to false could turn protection off.
+    precondition {
+      condition     = (var.secret_scanning == null) == (var.secret_scanning_push_protection == null)
+      error_message = "Set both secret_scanning and secret_scanning_push_protection for ${var.repository_name}, or neither: the provider manages them together."
+    }
+  }
+}
+
+locals {
+  manage_secret_scanning = var.secret_scanning != null || var.secret_scanning_push_protection != null
 }
 
 # The provider's vulnerability_alerts argument on github_repository is
@@ -35,6 +61,24 @@ resource "github_repository_vulnerability_alerts" "this" {
 
   repository = github_repository.this.name
   enabled    = var.vulnerability_alerts
+}
+
+# Destroying this resource turns security updates off.
+resource "github_repository_dependabot_security_updates" "this" {
+  count = var.dependabot_security_updates == null ? 0 : 1
+
+  repository = github_repository.this.name
+  enabled    = var.dependabot_security_updates
+
+  # Security updates need alerts, so alerts are turned on first.
+  depends_on = [github_repository_vulnerability_alerts.this]
+
+  lifecycle {
+    precondition {
+      condition     = !(coalesce(var.dependabot_security_updates, false) && !coalesce(var.vulnerability_alerts, true))
+      error_message = "dependabot_security_updates = true for ${var.repository_name} needs Dependabot alerts, but vulnerability_alerts is false."
+    }
+  }
 }
 
 locals {
