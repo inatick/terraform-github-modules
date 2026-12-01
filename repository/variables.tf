@@ -265,9 +265,9 @@ variable "rulesets" {
 
   validation {
     condition = alltrue(flatten([for r in values(var.rulesets) : r == null ? [] : [
-      for a in r.bypass_actors : contains(["Integration", "OrganizationAdmin", "RepositoryRole", "Team", "DeployKey"], a.actor_type)
+      for a in r.bypass_actors : contains(["Integration", "OrganizationAdmin", "RepositoryRole", "Team", "DeployKey", "User"], a.actor_type)
     ]]))
-    error_message = "Bypass actor actor_type must be one of Integration, OrganizationAdmin, RepositoryRole, Team or DeployKey."
+    error_message = "Bypass actor actor_type must be one of Integration, OrganizationAdmin, RepositoryRole, Team, DeployKey or User."
   }
 
   validation {

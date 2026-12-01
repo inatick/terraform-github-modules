@@ -126,13 +126,13 @@ repository.
 | Name | Version |
 | ---- | ------- |
 | terraform | >= 1.8.0 |
-| github | ~> 6.12 |
+| github | ~> 6.13 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
-| github | ~> 6.12 |
+| github | ~> 6.13 |
 
 ## Resources
 

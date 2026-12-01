@@ -39,7 +39,7 @@ Passing `null` for any setting uses its default.
 | `enforcement` | `"active"` | `"active"` or `"disabled"`. `"evaluate"` needs GitHub Enterprise and isn't supported. |
 | `include` | `["~DEFAULT_BRANCH"]` for branches, `["~ALL"]` for tags | Ref patterns such as `refs/heads/main` or `refs/tags/v*`. |
 | `exclude` | `[]` | |
-| `bypass_actors` | `[]` | `actor_type` is `Integration`, `OrganizationAdmin`, `RepositoryRole`, `Team` or `DeployKey`. `bypass_mode` defaults to `"always"`. |
+| `bypass_actors` | `[]` | `actor_type` is `Integration`, `OrganizationAdmin`, `RepositoryRole`, `Team`, `DeployKey` or `User` (a user's numeric ID). `bypass_mode` defaults to `"always"`. Organization rulesets don't accept `User`. |
 | `rules` | deletion and force pushes blocked | See below. |
 
 `rules` supports `creation`, `update`, `deletion` (default `true`),
@@ -127,13 +127,13 @@ vulnerability_alerts = true
 | Name | Version |
 | ---- | ------- |
 | terraform | >= 1.8.0 |
-| github | ~> 6.12 |
+| github | ~> 6.13 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
-| github | ~> 6.12 |
+| github | ~> 6.13 |
 
 ## Resources
 

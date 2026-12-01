@@ -76,7 +76,7 @@ if a private repository on GitHub Free has rulesets, unless you set
 |------|-----------|--------------|
 | OpenTofu (primary) | `>= 1.8.0` | version in [`.opentofu-version`](.opentofu-version) |
 | Terraform | `>= 1.8.0` | version in [`.terraform-version`](.terraform-version) |
-| `integrations/github` provider | `~> 6.12` (`organization`: `~> 6.0`) | |
+| `integrations/github` provider | `~> 6.13` (`organization`: `~> 6.0`) | |
 
 ## Versioning and upgrading
 
@@ -90,6 +90,11 @@ The old URL no longer redirects, so `tofu init` fails with "repository not
 found" for `source` addresses that use it. Change them to
 `git::https://github.com/inatick/terraform-github-modules.git//<module>?ref=<tag>`.
 Tags are unchanged, so keep the same `?ref=`.
+
+**Provider `>= 6.13`** (from `v2.3.0`): the `repository` and `repositories`
+modules need `integrations/github` `6.13` or later, the first version whose
+`github_repository_ruleset` accepts `User` bypass actors. If your lock file
+pins an older provider, run `tofu init -upgrade`.
 
 **Provider `>= 6.12`** (from `v2.2.0`): the `repository` and `repositories`
 modules need `integrations/github` `6.12` or later, for
