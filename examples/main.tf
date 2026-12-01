@@ -6,6 +6,8 @@ module "repos" {
   profiles                = var.profiles
   repositories            = var.repositories
   on_unsupported_rulesets = var.on_unsupported_rulesets
+  # Teams in org_config are created before they get access to repositories.
+  team_ids = try(module.org["default"].team_ids, {})
 }
 
 module "org" {

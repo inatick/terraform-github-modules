@@ -13,3 +13,4 @@ decision: add a new record that supersedes it.
 | [0005](0005-supply-chain-hardening.md) | CI supply-chain hardening | Accepted |
 | [0006](0006-rulesets-replace-branch-protection.md) | Rulesets replace classic branch protection | Accepted |
 | [0007](0007-profiles-for-repository-config.md) | Profiles for applying shared configuration to many repositories | Accepted |
+| [0008](0008-repository-file-contents-out-of-scope.md) | Repository file contents are out of scope | Accepted |

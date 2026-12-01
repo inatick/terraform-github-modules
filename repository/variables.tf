@@ -284,3 +284,27 @@ variable "rulesets" {
     error_message = "required_status_checks.checks must list at least one check."
   }
 }
+
+variable "teams" {
+  type        = map(string)
+  default     = {}
+  nullable    = false
+  description = <<-EOT
+    Team access to the repository: team slug (or a key of team_ids) to
+    permission, one of pull, triage, push, maintain or admin. Access granted
+    outside this map is left alone. A null permission means no access is
+    managed for that team. Code owners need push or higher.
+  EOT
+
+  validation {
+    condition     = alltrue([for p in values(var.teams) : p == null || contains(["pull", "triage", "push", "maintain", "admin"], coalesce(p, "none"))])
+    error_message = "Each team permission must be pull, triage, push, maintain or admin (or null). Custom repository roles need GitHub Enterprise and are not supported."
+  }
+}
+
+variable "team_ids" {
+  type        = map(string)
+  default     = {}
+  nullable    = false
+  description = "Team IDs by key, normally the organization module's team_ids output. Keys of teams found here use that ID, which also makes Terraform create the team first. Other keys are used as team slugs."
+}

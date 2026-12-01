@@ -21,6 +21,33 @@ run "example_plans" {
   }
 }
 
+run "team_access" {
+  command = plan
+
+  assert {
+    condition     = module.repos.repositories["my-app"].teams == { engineering = "push" }
+    error_message = "Repositories should inherit team access from the base profile."
+  }
+
+  assert {
+    condition     = module.repos.repositories["internal-tools"].teams == { engineering = "maintain", product = "pull" }
+    error_message = "A repository's own teams should override and add to the profile's."
+  }
+}
+
+run "team_access_without_org_config" {
+  command = plan
+
+  variables {
+    org_config = null
+  }
+
+  assert {
+    condition     = length(module.org) == 0 && module.repos.repositories["my-app"].teams == { engineering = "push" }
+    error_message = "Without org_config, teams should be used as slugs."
+  }
+}
+
 run "free_plan_skips_private_rulesets" {
   command = plan
 

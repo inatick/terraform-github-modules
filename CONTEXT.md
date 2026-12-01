@@ -29,6 +29,9 @@ released tag. This repo has no backend and manages no real infrastructure.
 - **Resolved configuration**: a repository's effective settings and rulesets
   after merging its profiles and overrides. The `resolved` output of
   `repositories`.
+- **Team access**: a permission a repository grants to a team
+  (`github_team_repository`). Distinct from team membership, which
+  `organization/` manages.
 - **Bypass actor**: an App, team, role or deploy key allowed to bypass a
   ruleset, always or only through pull requests.
 - **`ci-ok`**: the aggregate CI check, and the only check branch rules require.

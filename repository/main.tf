@@ -104,3 +104,18 @@ resource "github_repository_ruleset" "this" {
     }
   }
 }
+
+locals {
+  # A null permission means "no access managed" (the repositories module uses it
+  # to opt out of access inherited from a profile).
+  teams = { for team, permission in var.teams : team => permission if permission != null }
+}
+
+resource "github_team_repository" "this" {
+  for_each = local.teams
+
+  # team_id takes an ID or a slug.
+  team_id    = lookup(var.team_ids, each.key, each.key)
+  repository = github_repository.this.name
+  permission = each.value
+}

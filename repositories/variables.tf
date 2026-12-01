@@ -11,12 +11,12 @@ variable "default_profiles" {
 }
 
 variable "profiles" {
-  description = "Named, reusable repository configuration. Each profile can set repository settings and rulesets."
+  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets and team access."
   nullable    = false
   default     = {}
   type = map(object({
     # BEGIN settings-type: one attribute per repository/ input, except
-    # repository_name, description and rulesets
+    # repository_name, description, rulesets, teams and team_ids
     # (scripts/check-type-drift.py).
     settings = optional(object({
       archived                    = optional(bool)
@@ -82,6 +82,8 @@ variable "profiles" {
       # END shared-rules-type
     })), {})
     # END shared-ruleset-type
+    # Team slug (or key of team_ids) to permission.
+    teams = optional(map(string), {})
   }))
 }
 
@@ -89,7 +91,8 @@ variable "repositories" {
   description = <<-EOT
     Repositories to manage, keyed by repository name. Each one inherits
     default_profiles, then its own profiles (later profiles win), then its own
-    settings and rulesets. Set a ruleset to null to remove an inherited one.
+    settings, rulesets and teams. Set a ruleset or team to null to remove an
+    inherited one.
   EOT
   nullable    = false
   type = map(object({
@@ -160,7 +163,16 @@ variable "repositories" {
       # END shared-rules-type
     })), {})
     # END shared-ruleset-type
+    # Team slug (or key of team_ids) to permission.
+    teams = optional(map(string), {})
   }))
+}
+
+variable "team_ids" {
+  type        = map(string)
+  default     = {}
+  nullable    = false
+  description = "Team IDs by key, normally the organization module's team_ids output. Keys of teams found here use that ID, which also makes Terraform create the team first. Other keys are used as team slugs."
 }
 
 variable "on_unsupported_rulesets" {

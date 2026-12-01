@@ -1,5 +1,5 @@
 output "repositories" {
-  description = "Map of repository name to its ID, name, URL and ruleset IDs"
+  description = "Map of repository name to its ID, name, URL, ruleset IDs and team permissions"
   value       = module.repos.repositories
 }
 

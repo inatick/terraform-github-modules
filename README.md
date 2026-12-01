@@ -16,8 +16,8 @@ real state. Use the modules from your own root configuration.
 | Module | Manages |
 |--------|---------|
 | [`organization`](organization/README.md) | Organization settings, teams and memberships, organization rulesets |
-| [`repository`](repository/README.md) | One repository and its rulesets (private and squash-only by default) |
-| [`repositories`](repositories/README.md) | Many repositories from shared **profiles**: define settings and rulesets once, apply them everywhere, override per repository |
+| [`repository`](repository/README.md) | One repository, its rulesets and team access (private and squash-only by default) |
+| [`repositories`](repositories/README.md) | Many repositories from shared **profiles**: define settings, rulesets and team access once, apply them everywhere, override per repository |
 
 [`examples/`](examples/README.md) shows `repositories` with profiles and the
 `organization` module, and CI plans it against a mocked provider.
@@ -62,7 +62,7 @@ don't contain provider blocks.
 
 | Feature | Free | Team and above |
 |---------|------|----------------|
-| Repository settings, teams, profiles | yes | yes |
+| Repository settings, teams, team access, profiles | yes | yes |
 | Repository rulesets | public repositories only | all repositories |
 | Organization rulesets | no | yes |
 

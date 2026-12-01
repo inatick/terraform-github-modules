@@ -1,17 +1,18 @@
 output "repositories" {
-  description = "Map of repository name to its ID, name, URL and ruleset IDs"
+  description = "Map of repository name to its ID, name, URL, ruleset IDs and team permissions"
   value = {
     for k, m in module.repository : k => {
       id          = m.repository_id
       name        = m.repository_name
       html_url    = m.html_url
       ruleset_ids = m.ruleset_ids
+      teams       = m.teams
     }
   }
 }
 
 output "resolved" {
-  description = "The effective configuration of each repository after merging its profiles: description, profiles applied, settings (unset settings use the repository module defaults) and rulesets"
+  description = "The effective configuration of each repository after merging its profiles: description, profiles applied, settings (unset settings use the repository module defaults), rulesets and teams"
   value       = local.resolved
 }
 

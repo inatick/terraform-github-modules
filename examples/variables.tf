@@ -10,7 +10,7 @@ variable "default_profiles" {
 }
 
 variable "profiles" {
-  description = "Named, reusable repository configuration. Each profile can set repository settings and rulesets."
+  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets and team access."
   nullable    = false
   default     = {}
   type = map(object({
@@ -67,6 +67,7 @@ variable "profiles" {
         }))
       }), {})
     })), {})
+    teams = optional(map(string), {})
   }))
 }
 
@@ -74,7 +75,8 @@ variable "repositories" {
   description = <<-EOT
     Repositories to manage, keyed by repository name. Each one inherits
     default_profiles, then its own profiles (later profiles win), then its own
-    settings and rulesets. Set a ruleset to null to remove an inherited one.
+    settings, rulesets and teams. Set a ruleset or team to null to remove an
+    inherited one.
   EOT
   nullable    = false
   type = map(object({
@@ -133,6 +135,7 @@ variable "repositories" {
         }))
       }), {})
     })), {})
+    teams = optional(map(string), {})
   }))
 }
 

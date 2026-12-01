@@ -30,17 +30,28 @@ plan or apply ([ADR 0002](adr/0002-module-repo-ci-without-plan-apply.md)).
 | Module | Resources | Inputs it depends on |
 |--------|-----------|----------------------|
 | `organization` | `github_organization_settings`, `github_team`, `github_team_membership`, `github_organization_ruleset`, `data.github_organization` | none |
-| `repository` | `github_repository`, `github_repository_ruleset` | none |
-| `repositories` | `module.repository` per repository, `data.github_organization` (plan lookup) | `owner` |
+| `repository` | `github_repository`, `github_repository_vulnerability_alerts`, `github_repository_ruleset`, `github_team_repository` | none (`team_ids` optional) |
+| `repositories` | `module.repository` per repository, `data.github_organization` (plan lookup) | `owner` (`team_ids` optional) |
 
 ### Profiles
 
 `repositories` merges, for each repository, its default profiles, its own
-profiles and its own `settings` and `rulesets`, in that order
+profiles and its own `settings`, `rulesets` and `teams`, in that order
 ([ADR 0007](adr/0007-profiles-for-repository-config.md)). Settings merge key by
 key, ignoring unset values. Rulesets merge by name and are replaced as a whole,
-and `null` removes one. The result is the `resolved` output, and it's what
+and `null` removes one. Teams merge by key, and `null` removes one. The result is the `resolved` output, and it's what
 `module.repository` receives.
+
+### Team access
+
+`organization` creates teams, and `repository` grants them access. The link is
+the optional `team_ids` input, which takes `organization`'s `team_ids` output
+and so orders the two. Consumers must not use `depends_on` between
+`organization` and `repositories`: whenever `organization` has changes it defers
+the plan lookup to apply, so the GitHub Free check runs too late and, with
+`on_unsupported_rulesets = "skip"`, the rulesets' `for_each` is unknown and the
+plan fails. Team access is additive: access
+granted elsewhere is left alone.
 
 ### Types shared between modules
 
@@ -66,6 +77,9 @@ Design constraints:
 - **Secure, opinionated defaults** that a consumer can override: private
   repositories, squash-only merges, archive on destroy, admins subject to
   branch protection, no force pushes or deletions.
+- **No file contents.** Modules manage settings, rulesets and access, not files
+  such as CODEOWNERS
+  ([ADR 0008](adr/0008-repository-file-contents-out-of-scope.md)).
 - **Tool compatibility.** OpenTofu is the primary tool, and the code must also
   work with Terraform (`>= 1.8.0` for both)
   ([ADR 0001](adr/0001-opentofu-primary-terraform-compatible.md)).

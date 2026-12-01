@@ -1,7 +1,7 @@
 # Repository module
 
 Manages a single GitHub repository (visibility, merge methods, enabled
-features and templates) and its rulesets. Defaults are opinionated: private,
+features and templates), its rulesets and team access to it. Defaults are opinionated: private,
 squash-merge only, archived (not deleted) on destroy.
 
 To apply the same configuration to many repositories, use the
@@ -97,6 +97,43 @@ rulesets = {
 }
 ```
 
+## Team access
+
+`teams` maps a team slug to `pull`, `triage`, `push`, `maintain` or `admin`:
+
+```hcl
+teams = {
+  platform = "push"
+  security = "pull"
+}
+```
+
+For teams created in the same configuration, also pass the
+[organization](../organization/README.md) module's IDs, and use its team keys:
+
+```hcl
+team_ids = module.org.team_ids
+```
+
+Keys found in `team_ids` use that ID, and Terraform creates the team before
+granting access. Other keys are used as slugs of teams that already exist.
+
+- Only the listed teams are managed. Access granted elsewhere isn't removed.
+- Removing a team, or setting it to `null`, revokes the access this module
+  granted.
+- Existing access doesn't need importing: creating the resource sets the
+  permission. If you do import it, the provider stores the numeric team ID, so
+  put the team in `team_ids` or the next plan replaces the resource.
+- Moving a team from a slug to `team_ids` replaces the resource, which briefly
+  revokes its access.
+
+GitHub ignores CODEOWNERS entries for teams without write access. If a ruleset
+sets `require_code_owner_review = true`, give each owning team `push` or
+higher, and make sure the team is visible. Teams are secret by default, so set
+`privacy = "closed"` on teams the organization module creates.
+The CODEOWNERS file itself belongs in the repository
+([ADR 0008](../docs/adr/0008-repository-file-contents-out-of-scope.md)).
+
 ## Topics and vulnerability alerts
 
 Both are left as they are on GitHub unless you set them, so existing
@@ -142,6 +179,7 @@ vulnerability_alerts = true
 | [github_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository) | resource |
 | [github_repository_ruleset.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset) | resource |
 | [github_repository_vulnerability_alerts.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_vulnerability_alerts) | resource |
+| [github_team_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/team_repository) | resource |
 
 ## Inputs
 
@@ -170,6 +208,8 @@ vulnerability_alerts = true
 | rulesets | Repository rulesets, keyed by ruleset name. Each ruleset targets branches<br/>(default) or tags. `include` defaults to the default branch for branch<br/>rulesets and to all tags for tag rulesets. Rulesets on private<br/>repositories need a paid GitHub plan. | <pre>map(object({<br/>    target      = optional(string, "branch")<br/>    enforcement = optional(string, "active")<br/>    include     = optional(list(string))<br/>    exclude     = optional(list(string), [])<br/>    bypass_actors = optional(list(object({<br/>      actor_type  = string<br/>      actor_id    = optional(number)<br/>      bypass_mode = optional(string, "always")<br/>    })), [])<br/>    # BEGIN shared-rules-type<br/>    rules = optional(object({<br/>      creation                = optional(bool)<br/>      update                  = optional(bool)<br/>      deletion                = optional(bool, true)<br/>      non_fast_forward        = optional(bool, true)<br/>      required_linear_history = optional(bool)<br/>      required_signatures     = optional(bool)<br/>      pull_request = optional(object({<br/>        required_approving_review_count   = optional(number, 1)<br/>        dismiss_stale_reviews_on_push     = optional(bool, true)<br/>        require_code_owner_review         = optional(bool, false)<br/>        require_last_push_approval        = optional(bool, false)<br/>        required_review_thread_resolution = optional(bool, true)<br/>        allowed_merge_methods             = optional(list(string))<br/>      }))<br/>      required_status_checks = optional(object({<br/>        strict                   = optional(bool, false)<br/>        do_not_enforce_on_create = optional(bool, false)<br/>        checks = list(object({<br/>          context        = string<br/>          integration_id = optional(number)<br/>        }))<br/>      }))<br/>    }), {})<br/>    # END shared-rules-type<br/>  }))</pre> | `{}` | no |
 | squash\_merge\_commit\_message | Body of squash merge commits: PR\_BODY, COMMIT\_MESSAGES or BLANK. The default is GitHub's. | `string` | `"COMMIT_MESSAGES"` | no |
 | squash\_merge\_commit\_title | Title of squash merge commits: PR\_TITLE or COMMIT\_OR\_PR\_TITLE. COMMIT\_OR\_PR\_TITLE needs squash\_merge\_commit\_message = "COMMIT\_MESSAGES". The default is GitHub's. | `string` | `"COMMIT_OR_PR_TITLE"` | no |
+| team\_ids | Team IDs by key, normally the organization module's team\_ids output. Keys of teams found here use that ID, which also makes Terraform create the team first. Other keys are used as team slugs. | `map(string)` | `{}` | no |
+| teams | Team access to the repository: team slug (or a key of team\_ids) to<br/>permission, one of pull, triage, push, maintain or admin. Access granted<br/>outside this map is left alone. A null permission means no access is<br/>managed for that team. Code owners need push or higher. | `map(string)` | `{}` | no |
 | topics | The repository's topics. null (the default) leaves them as they are on GitHub. When set, it replaces all topics. | `set(string)` | `null` | no |
 | vulnerability\_alerts | Whether Dependabot alerts are enabled. null (the default) leaves them as they are on GitHub. Changing a set value back to null turns alerts off, because the provider disables them when it stops managing them. | `bool` | `null` | no |
 
@@ -181,4 +221,5 @@ vulnerability_alerts = true
 | repository\_id | The ID of the repository |
 | repository\_name | The name of the repository |
 | ruleset\_ids | Map of ruleset name to GitHub ruleset ID |
+| teams | Map of team (key of var.teams) to the permission it is granted |
 <!-- END_TF_DOCS -->
