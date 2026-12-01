@@ -384,3 +384,45 @@ variable "team_ids" {
   nullable    = false
   description = "Team IDs by key, normally the organization module's team_ids output. Keys of teams found here use that ID, which also makes Terraform create the team first. Other keys are used as team slugs."
 }
+
+variable "labels" {
+  description = <<-EOT
+    Issue labels to manage, keyed by label name. Labels not listed are left
+    alone. A null label is not managed. Labels that already exist must be
+    imported first, including GitHub's default labels (such as bug and
+    wontfix). Removing a managed label deletes it from GitHub, and from every
+    issue and pull request that has it.
+  EOT
+  nullable    = false
+  default     = {}
+  # BEGIN shared-label-type: keep identical in repository/ and repositories/
+  # (scripts/check-type-drift.py).
+  type = map(object({
+    color       = string
+    description = optional(string, "")
+  }))
+  # END shared-label-type
+
+  validation {
+    condition     = alltrue([for l in values(var.labels) : l == null || can(regex("^[0-9a-f]{6}$", l.color))])
+    error_message = "Each label color must be 6 lowercase hex digits without a leading \"#\", such as \"d73a4a\"."
+  }
+
+  validation {
+    condition     = alltrue([for name in keys(var.labels) : length(name) >= 1 && length(name) <= 50 && trimspace(name) == name])
+    error_message = "Each label name must be 1 to 50 characters, without leading or trailing spaces."
+  }
+
+  validation {
+    condition     = alltrue([for l in values(var.labels) : l == null || length(try(coalesce(l.description, ""), "")) <= 100])
+    error_message = "Each label description must be at most 100 characters."
+  }
+
+  validation {
+    condition = (
+      length(distinct([for name, l in var.labels : lower(name) if l != null])) ==
+      length([for name, l in var.labels : name if l != null])
+    )
+    error_message = "Label names must be unique ignoring case, because GitHub label names are case-insensitive."
+  }
+}

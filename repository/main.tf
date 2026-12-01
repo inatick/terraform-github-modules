@@ -224,3 +224,20 @@ resource "github_workflow_repository_permissions" "this" {
   default_workflow_permissions     = coalesce(var.default_workflow_permissions, "read")
   can_approve_pull_request_reviews = coalesce(var.can_approve_pull_request_reviews, false)
 }
+
+locals {
+  # A null label is not managed (the repositories module uses it to opt out of a
+  # label inherited from a profile).
+  labels = { for name, l in var.labels : name => l if l != null }
+}
+
+# One resource per label. github_issue_labels would delete every label that
+# isn't listed, including those that tools create.
+resource "github_issue_label" "this" {
+  for_each = local.labels
+
+  repository  = github_repository.this.name
+  name        = each.key
+  color       = each.value.color
+  description = each.value.description
+}

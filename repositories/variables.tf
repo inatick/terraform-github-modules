@@ -11,12 +11,12 @@ variable "default_profiles" {
 }
 
 variable "profiles" {
-  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets and team access."
+  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets, team access and labels."
   nullable    = false
   default     = {}
   type = map(object({
     # BEGIN settings-type: one attribute per repository/ input, except
-    # repository_name, description, rulesets, teams and team_ids
+    # repository_name, description, rulesets, teams, team_ids and labels
     # (scripts/check-type-drift.py).
     settings = optional(object({
       archived                         = optional(bool)
@@ -95,6 +95,12 @@ variable "profiles" {
     # END shared-ruleset-type
     # Team slug (or key of team_ids) to permission.
     teams = optional(map(string), {})
+    # BEGIN shared-label-type
+    labels = optional(map(object({
+      color       = string
+      description = optional(string, "")
+    })), {})
+    # END shared-label-type
   }))
 }
 
@@ -102,8 +108,8 @@ variable "repositories" {
   description = <<-EOT
     Repositories to manage, keyed by repository name. Each one inherits
     default_profiles, then its own profiles (later profiles win), then its own
-    settings, rulesets and teams. Set a ruleset or team to null to remove an
-    inherited one.
+    settings, rulesets, teams and labels. Set a ruleset, team or label to null
+    to remove an inherited one.
   EOT
   nullable    = false
   type = map(object({
@@ -187,6 +193,12 @@ variable "repositories" {
     # END shared-ruleset-type
     # Team slug (or key of team_ids) to permission.
     teams = optional(map(string), {})
+    # BEGIN shared-label-type
+    labels = optional(map(object({
+      color       = string
+      description = optional(string, "")
+    })), {})
+    # END shared-label-type
   }))
 }
 

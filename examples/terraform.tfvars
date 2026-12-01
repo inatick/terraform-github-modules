@@ -19,6 +19,10 @@ profiles = {
     }
     # Keys are teams in org_config below, or slugs of existing teams.
     teams = { engineering = "push" }
+    # GitHub's default labels already exist, so they'd have to be imported.
+    labels = {
+      needs-triage = { color = "fbca04", description = "Needs evaluation" }
+    }
     rulesets = {
       protect-default-branch = {
         rules = {

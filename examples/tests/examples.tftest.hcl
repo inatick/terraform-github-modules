@@ -44,6 +44,15 @@ run "security_settings" {
   }
 }
 
+run "labels" {
+  command = plan
+
+  assert {
+    condition     = alltrue([for r in module.repos.repositories : r.labels == { needs-triage = "fbca04" }])
+    error_message = "Every repository should inherit the base profile's labels."
+  }
+}
+
 run "team_access" {
   command = plan
 

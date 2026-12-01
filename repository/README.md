@@ -1,7 +1,7 @@
 # Repository module
 
 Manages a single GitHub repository (visibility, merge methods, enabled
-features, templates and Actions settings), its rulesets and team access to it. Defaults are opinionated: private,
+features, templates and Actions settings), its rulesets, labels and team access to it. Defaults are opinionated: private,
 squash-merge only, archived (not deleted) on destroy.
 
 To apply the same configuration to many repositories, use the
@@ -134,6 +134,36 @@ higher, and make sure the team is visible. Teams are secret by default, so set
 The CODEOWNERS file itself belongs in the repository
 ([ADR 0008](../docs/adr/0008-repository-file-contents-out-of-scope.md)).
 
+## Labels
+
+`labels` maps a label name to its color and an optional description:
+
+```hcl
+labels = {
+  needs-triage = { color = "fbca04", description = "Needs evaluation" }
+  "type: bug"  = { color = "d73a4a" }
+}
+```
+
+- Only the listed labels are managed. Others, such as those Dependabot creates,
+  are left alone.
+- **Labels that already exist must be imported first.** The provider doesn't
+  adopt them, so creating one fails. GitHub creates default labels (`bug`,
+  `documentation`, `wontfix` and others) in new repositories, so leave those
+  out unless you import them:
+
+  ```hcl
+  import {
+    to = module.repo.github_issue_label.this["wontfix"]
+    id = "my-new-repo:wontfix"
+  }
+  ```
+
+- **Removing a label, or setting it to `null`, deletes it** from GitHub and from
+  every issue and pull request that has it.
+- Changing a key deletes the old label and creates a new one. To rename the label
+  and keep it on its issues, add a `moved` block from the old key to the new one.
+
 ## Topics and Dependabot
 
 All three are left as they are on GitHub unless you set them, so existing
@@ -238,6 +268,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | Name | Type |
 | ---- | ---- |
 | [github_actions_repository_permissions.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_repository_permissions) | resource |
+| [github_issue_label.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/issue_label) | resource |
 | [github_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository) | resource |
 | [github_repository_dependabot_security_updates.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_dependabot_security_updates) | resource |
 | [github_repository_ruleset.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset) | resource |
@@ -273,6 +304,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | has\_wiki | Whether the wiki is enabled | `bool` | `false` | no |
 | is\_private | Whether the repository is private | `bool` | `true` | no |
 | is\_template | Whether the repository is a template | `bool` | `false` | no |
+| labels | Issue labels to manage, keyed by label name. Labels not listed are left<br/>alone. A null label is not managed. Labels that already exist must be<br/>imported first, including GitHub's default labels (such as bug and<br/>wontfix). Removing a managed label deletes it from GitHub, and from every<br/>issue and pull request that has it. | <pre>map(object({<br/>    color       = string<br/>    description = optional(string, "")<br/>  }))</pre> | `{}` | no |
 | license\_template | The license template to use | `string` | `""` | no |
 | merge\_commit\_message | Body of merge commits: PR\_BODY, PR\_TITLE or BLANK. The default is GitHub's. | `string` | `"PR_TITLE"` | no |
 | merge\_commit\_title | Title of merge commits: PR\_TITLE or MERGE\_MESSAGE. MERGE\_MESSAGE needs merge\_commit\_message = "PR\_TITLE". The default is GitHub's. | `string` | `"MERGE_MESSAGE"` | no |
@@ -293,6 +325,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | Name | Description |
 | ---- | ----------- |
 | html\_url | The URL of the repository on GitHub |
+| labels | Map of managed label name to its color |
 | repository\_id | The ID of the repository |
 | repository\_name | The name of the repository |
 | ruleset\_ids | Map of ruleset name to GitHub ruleset ID |
