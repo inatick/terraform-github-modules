@@ -134,14 +134,15 @@ higher, and make sure the team is visible. Teams are secret by default, so set
 The CODEOWNERS file itself belongs in the repository
 ([ADR 0008](../docs/adr/0008-repository-file-contents-out-of-scope.md)).
 
-## Topics and vulnerability alerts
+## Topics and Dependabot
 
-Both are left as they are on GitHub unless you set them, so existing
+All three are left as they are on GitHub unless you set them, so existing
 repositories plan with no changes.
 
 ```hcl
-topics               = ["terraform", "terraform-module"]
-vulnerability_alerts = true
+topics                      = ["terraform", "terraform-module"]
+vulnerability_alerts        = true
+dependabot_security_updates = true
 ```
 
 - `topics` replaces all of the repository's topics. It must list 1 to 20
@@ -153,6 +154,28 @@ vulnerability_alerts = true
   `github_repository`. Changing a set value back to `null` destroys that
   resource, and **the provider turns alerts off when it does**. Set `false`
   explicitly if that's what you want, or keep the value.
+- `dependabot_security_updates` makes Dependabot open pull requests that fix
+  vulnerable dependencies. It needs alerts: the plan fails if
+  `vulnerability_alerts` is `false`, and if it's unset, alerts must already be
+  on. As with alerts, changing it back to `null` **turns it off**.
+
+## Secret scanning
+
+```hcl
+secret_scanning                 = true
+secret_scanning_push_protection = true # blocks pushes that contain secrets
+```
+
+- Set both or neither: the provider manages them together, and defaulting one
+  to `false` could turn protection off.
+- Both `null` (the default) leaves them as they are on GitHub, including after
+  a value was set.
+- They are free on public repositories. Private repositories need a paid plan
+  and license, and GitHub rejects the change at apply without them. The
+  [repositories](../repositories/README.md) module checks for GitHub Free at
+  plan time.
+- `advanced_security` isn't managed. A private repository whose GitHub Advanced
+  Security status is reported by the API may show a difference in every plan.
 
 ## GitHub Actions
 
@@ -216,6 +239,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | ---- | ---- |
 | [github_actions_repository_permissions.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_repository_permissions) | resource |
 | [github_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository) | resource |
+| [github_repository_dependabot_security_updates.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_dependabot_security_updates) | resource |
 | [github_repository_ruleset.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset) | resource |
 | [github_repository_vulnerability_alerts.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_vulnerability_alerts) | resource |
 | [github_team_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/team_repository) | resource |
@@ -239,6 +263,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | can\_approve\_pull\_request\_reviews | Whether GitHub Actions can create and approve pull requests. See default\_workflow\_permissions. | `bool` | `null` | no |
 | default\_workflow\_permissions | Default GITHUB\_TOKEN permissions: read or write. Setting this or can\_approve\_pull\_request\_reviews makes the module manage both, using "read" and false for an unset one. Both null (the default) leaves them as they are on GitHub. Changing them back to null resets them to "read" and false. | `string` | `null` | no |
 | delete\_branch\_on\_merge | Whether head branches are deleted automatically after pull requests are merged | `bool` | `false` | no |
+| dependabot\_security\_updates | Whether Dependabot opens pull requests that fix vulnerable dependencies. Needs Dependabot alerts (vulnerability\_alerts). null (the default) leaves it as it is on GitHub. Changing a set value back to null turns it off, because the provider disables it when it stops managing it. | `bool` | `null` | no |
 | description | Description of the repository | `string` | `""` | no |
 | github\_owned\_actions\_allowed | Whether actions owned by GitHub may run. Required when allowed\_actions = "selected", otherwise ignored. | `bool` | `null` | no |
 | gitignore\_template | The gitignore template to use | `string` | `""` | no |
@@ -252,6 +277,8 @@ values. GitHub can reject a value looser than the organization's setting.
 | merge\_commit\_message | Body of merge commits: PR\_BODY, PR\_TITLE or BLANK. The default is GitHub's. | `string` | `"PR_TITLE"` | no |
 | merge\_commit\_title | Title of merge commits: PR\_TITLE or MERGE\_MESSAGE. MERGE\_MESSAGE needs merge\_commit\_message = "PR\_TITLE". The default is GitHub's. | `string` | `"MERGE_MESSAGE"` | no |
 | rulesets | Repository rulesets, keyed by ruleset name. Each ruleset targets branches<br/>(default) or tags. `include` defaults to the default branch for branch<br/>rulesets and to all tags for tag rulesets. Rulesets on private<br/>repositories need a paid GitHub plan. | <pre>map(object({<br/>    target      = optional(string, "branch")<br/>    enforcement = optional(string, "active")<br/>    include     = optional(list(string))<br/>    exclude     = optional(list(string), [])<br/>    bypass_actors = optional(list(object({<br/>      actor_type  = string<br/>      actor_id    = optional(number)<br/>      bypass_mode = optional(string, "always")<br/>    })), [])<br/>    # BEGIN shared-rules-type<br/>    rules = optional(object({<br/>      creation                = optional(bool)<br/>      update                  = optional(bool)<br/>      deletion                = optional(bool, true)<br/>      non_fast_forward        = optional(bool, true)<br/>      required_linear_history = optional(bool)<br/>      required_signatures     = optional(bool)<br/>      pull_request = optional(object({<br/>        required_approving_review_count   = optional(number, 1)<br/>        dismiss_stale_reviews_on_push     = optional(bool, true)<br/>        require_code_owner_review         = optional(bool, false)<br/>        require_last_push_approval        = optional(bool, false)<br/>        required_review_thread_resolution = optional(bool, true)<br/>        allowed_merge_methods             = optional(list(string))<br/>      }))<br/>      required_status_checks = optional(object({<br/>        strict                   = optional(bool, false)<br/>        do_not_enforce_on_create = optional(bool, false)<br/>        checks = list(object({<br/>          context        = string<br/>          integration_id = optional(number)<br/>        }))<br/>      }))<br/>    }), {})<br/>    # END shared-rules-type<br/>  }))</pre> | `{}` | no |
+| secret\_scanning | Whether secret scanning is enabled. Set it together with secret\_scanning\_push\_protection, or leave both null (the default) to leave them as they are on GitHub. Private repositories need a paid GitHub plan and license. | `bool` | `null` | no |
+| secret\_scanning\_push\_protection | Whether pushes that contain secrets are blocked. Set it together with secret\_scanning. | `bool` | `null` | no |
 | sha\_pinning\_required | Whether actions must be pinned to a full-length commit SHA. The provider can't turn this off once it is on: false only works where it is already off. | `bool` | `null` | no |
 | squash\_merge\_commit\_message | Body of squash merge commits: PR\_BODY, COMMIT\_MESSAGES or BLANK. The default is GitHub's. | `string` | `"COMMIT_MESSAGES"` | no |
 | squash\_merge\_commit\_title | Title of squash merge commits: PR\_TITLE or COMMIT\_OR\_PR\_TITLE. COMMIT\_OR\_PR\_TITLE needs squash\_merge\_commit\_message = "COMMIT\_MESSAGES". The default is GitHub's. | `string` | `"COMMIT_OR_PR_TITLE"` | no |

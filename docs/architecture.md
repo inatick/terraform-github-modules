@@ -30,7 +30,7 @@ plan or apply ([ADR 0002](adr/0002-module-repo-ci-without-plan-apply.md)).
 | Module | Resources | Inputs it depends on |
 |--------|-----------|----------------------|
 | `organization` | `github_organization_settings`, `github_team`, `github_team_membership`, `github_organization_ruleset`, `data.github_organization` | none |
-| `repository` | `github_repository`, `github_repository_vulnerability_alerts`, `github_repository_ruleset`, `github_team_repository`, `github_actions_repository_permissions`, `github_workflow_repository_permissions` | none (`team_ids` optional) |
+| `repository` | `github_repository`, `github_repository_vulnerability_alerts`, `github_repository_dependabot_security_updates`, `github_repository_ruleset`, `github_team_repository`, `github_actions_repository_permissions`, `github_workflow_repository_permissions` | none (`team_ids` optional) |
 | `repositories` | `module.repository` per repository, `data.github_organization` (plan lookup) | `owner` (`team_ids` optional) |
 
 ### Profiles
@@ -66,7 +66,7 @@ copies differ.
 On GitHub Free, rulesets only work on public repositories and organization
 rulesets don't work at all. `repositories` reads the organization's plan from
 `data.github_organization` and fails the plan, rather than the apply, when a
-private repository would get rulesets
+private repository would get rulesets or secret scanning
 ([ADR 0006](adr/0006-rulesets-replace-branch-protection.md)).
 
 Design constraints:

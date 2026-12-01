@@ -13,6 +13,9 @@ profiles = {
       allowed_actions              = "all"
       sha_pinning_required         = true
       default_workflow_permissions = "read"
+
+      vulnerability_alerts        = true
+      dependabot_security_updates = true
     }
     # Keys are teams in org_config below, or slugs of existing teams.
     teams = { engineering = "push" }
@@ -30,6 +33,10 @@ profiles = {
     settings = {
       is_private      = false
       has_discussions = true
+
+      # Free on public repositories.
+      secret_scanning                 = true
+      secret_scanning_push_protection = true
     }
     rulesets = {
       # Same name as in base, so this replaces it as a whole.
