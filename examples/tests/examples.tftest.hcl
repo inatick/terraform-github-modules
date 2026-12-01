@@ -21,6 +21,15 @@ run "example_plans" {
   }
 }
 
+run "actions_settings" {
+  command = plan
+
+  assert {
+    condition     = alltrue([for r in module.repos.resolved : r.settings.sha_pinning_required && r.settings.default_workflow_permissions == "read"])
+    error_message = "Every repository should inherit the base profile's Actions settings."
+  }
+}
+
 run "team_access" {
   command = plan
 

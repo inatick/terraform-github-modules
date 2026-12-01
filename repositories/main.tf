@@ -98,7 +98,17 @@ module "repository" {
   squash_merge_commit_message = try(each.value.settings.squash_merge_commit_message, null)
   vulnerability_alerts        = try(each.value.settings.vulnerability_alerts, null)
   topics                      = try(each.value.settings.topics, null)
-  rulesets                    = contains(local.skip_rulesets, each.key) ? {} : each.value.rulesets
-  teams                       = each.value.teams
-  team_ids                    = var.team_ids
+
+  actions_enabled                  = try(each.value.settings.actions_enabled, null)
+  allowed_actions                  = try(each.value.settings.allowed_actions, null)
+  github_owned_actions_allowed     = try(each.value.settings.github_owned_actions_allowed, null)
+  verified_actions_allowed         = try(each.value.settings.verified_actions_allowed, null)
+  action_patterns_allowed          = try(each.value.settings.action_patterns_allowed, null)
+  sha_pinning_required             = try(each.value.settings.sha_pinning_required, null)
+  default_workflow_permissions     = try(each.value.settings.default_workflow_permissions, null)
+  can_approve_pull_request_reviews = try(each.value.settings.can_approve_pull_request_reviews, null)
+
+  rulesets = contains(local.skip_rulesets, each.key) ? {} : each.value.rulesets
+  teams    = each.value.teams
+  team_ids = var.team_ids
 }
