@@ -119,3 +119,64 @@ resource "github_team_repository" "this" {
   repository = github_repository.this.name
   permission = each.value
 }
+
+locals {
+  # The Actions policy is managed only when one of its inputs is set.
+  manage_actions = anytrue([
+    var.actions_enabled != null,
+    var.allowed_actions != null,
+    var.github_owned_actions_allowed != null,
+    var.verified_actions_allowed != null,
+    var.action_patterns_allowed != null,
+    var.sha_pinning_required != null,
+  ])
+  actions_enabled = coalesce(var.actions_enabled, true)
+
+  manage_workflow_permissions = var.default_workflow_permissions != null || var.can_approve_pull_request_reviews != null
+}
+
+# Destroying this resource resets the policy to enabled with all actions
+# allowed.
+resource "github_actions_repository_permissions" "this" {
+  count = local.manage_actions ? 1 : 0
+
+  repository = github_repository.this.name
+  enabled    = local.actions_enabled
+
+  # The provider doesn't send allowed_actions while Actions is disabled, so
+  # setting it then would show a difference in every plan.
+  allowed_actions      = local.actions_enabled ? var.allowed_actions : null
+  sha_pinning_required = local.actions_enabled ? var.sha_pinning_required : null
+
+  dynamic "allowed_actions_config" {
+    for_each = local.actions_enabled && var.allowed_actions == "selected" ? [1] : []
+    content {
+      # false only stands in for null until the precondition below rejects it.
+      github_owned_allowed = coalesce(var.github_owned_actions_allowed, false)
+      verified_allowed     = coalesce(var.verified_actions_allowed, false)
+      patterns_allowed     = var.action_patterns_allowed
+    }
+  }
+
+  lifecycle {
+    # The provider always sends allowed_actions, so there is no "leave as is".
+    # Defaulting to "all" could loosen a stricter policy set on GitHub.
+    precondition {
+      condition     = !local.actions_enabled || var.allowed_actions != null
+      error_message = "Set allowed_actions for ${var.repository_name}: managing its Actions policy replaces the whole policy, including which actions may run."
+    }
+
+    precondition {
+      condition     = !local.actions_enabled || var.allowed_actions != "selected" || var.github_owned_actions_allowed != null
+      error_message = "Set github_owned_actions_allowed for ${var.repository_name}: allowed_actions = \"selected\" needs it."
+    }
+  }
+}
+
+resource "github_workflow_repository_permissions" "this" {
+  count = local.manage_workflow_permissions ? 1 : 0
+
+  repository                       = github_repository.this.name
+  default_workflow_permissions     = coalesce(var.default_workflow_permissions, "read")
+  can_approve_pull_request_reviews = coalesce(var.can_approve_pull_request_reviews, false)
+}

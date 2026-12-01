@@ -1,7 +1,7 @@
 # Repository module
 
 Manages a single GitHub repository (visibility, merge methods, enabled
-features and templates), its rulesets and team access to it. Defaults are opinionated: private,
+features, templates and Actions settings), its rulesets and team access to it. Defaults are opinionated: private,
 squash-merge only, archived (not deleted) on destroy.
 
 To apply the same configuration to many repositories, use the
@@ -154,6 +154,44 @@ vulnerability_alerts = true
   resource, and **the provider turns alerts off when it does**. Set `false`
   explicitly if that's what you want, or keep the value.
 
+## GitHub Actions
+
+Both groups of inputs are left as they are on GitHub unless you set one of
+them:
+
+```hcl
+# Actions policy
+allowed_actions      = "all"
+sha_pinning_required = true
+
+# GITHUB_TOKEN
+default_workflow_permissions = "read"
+```
+
+**Actions policy:** `actions_enabled`, `allowed_actions`,
+`github_owned_actions_allowed`, `verified_actions_allowed`,
+`action_patterns_allowed` and `sha_pinning_required`.
+
+- Setting any of them manages the whole policy, so `allowed_actions` is then
+  required (unless `actions_enabled = false`). The provider can't leave it as
+  it is, and defaulting to `"all"` could loosen a stricter policy.
+- Actions is enabled unless you set `actions_enabled = false`, which turns it
+  off and ignores the other inputs.
+- `allowed_actions = "selected"` needs `github_owned_actions_allowed`.
+  Verified creators and patterns are off unless set.
+- The provider never sends `sha_pinning_required = false`, so it can't turn
+  pinning off once it's on. Turn it off on GitHub first.
+
+> [!WARNING]
+> Changing the whole group back to `null` **loosens** the policy: the provider
+> resets it to Actions enabled with all actions allowed. To stop managing it
+> without that, also run `tofu state rm` on the resource before applying.
+
+**Workflow permissions:** `default_workflow_permissions` and
+`can_approve_pull_request_reviews`. Setting either manages both, with `"read"`
+and `false` for an unset one. Changing both back to `null` resets them to those
+values. GitHub can reject a value looser than the organization's setting.
+
 ## Destroying a repository
 
 `archive_on_destroy` defaults to `true`, so removing a repository from your configuration archives it on GitHub instead of deleting it. The archived repository keeps its name: creating a repository with the same name later fails until you unarchive it (and import it) or delete it by hand. Set `archive_on_destroy = false` to delete repositories on destroy.
@@ -176,25 +214,33 @@ vulnerability_alerts = true
 
 | Name | Type |
 | ---- | ---- |
+| [github_actions_repository_permissions.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_repository_permissions) | resource |
 | [github_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository) | resource |
 | [github_repository_ruleset.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset) | resource |
 | [github_repository_vulnerability_alerts.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_vulnerability_alerts) | resource |
 | [github_team_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/team_repository) | resource |
+| [github_workflow_repository_permissions.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/workflow_repository_permissions) | resource |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
 | repository\_name | The name of the repository | `string` | n/a | yes |
+| action\_patterns\_allowed | Patterns of other actions that may run, such as "my-org/*". Used only when allowed\_actions = "selected". Defaults to none. | `set(string)` | `null` | no |
+| actions\_enabled | Whether GitHub Actions is enabled. Setting this or any of the next five inputs makes the module manage the repository's Actions policy, with Actions enabled unless this is false. All null (the default) leaves the policy as it is on GitHub. Changing them all back to null resets the policy to enabled with all actions allowed, because the provider does that when it stops managing it. | `bool` | `null` | no |
 | allow\_auto\_merge | Whether pull requests can be set to merge automatically once requirements are met | `bool` | `false` | no |
 | allow\_merge\_commit | Whether merge commits are allowed | `bool` | `false` | no |
 | allow\_rebase\_merge | Whether rebase merge is allowed | `bool` | `false` | no |
 | allow\_squash\_merge | Whether squash merge is allowed | `bool` | `true` | no |
 | allow\_update\_branch | Whether to suggest updating pull request branches that are behind the base branch | `bool` | `false` | no |
+| allowed\_actions | Which actions may run: all, local\_only or selected. Required when the Actions policy is managed, unless actions\_enabled is false. | `string` | `null` | no |
 | archive\_on\_destroy | Whether to archive the repository instead of deleting it on destroy | `bool` | `true` | no |
 | archived | Whether the repository is archived | `bool` | `false` | no |
+| can\_approve\_pull\_request\_reviews | Whether GitHub Actions can create and approve pull requests. See default\_workflow\_permissions. | `bool` | `null` | no |
+| default\_workflow\_permissions | Default GITHUB\_TOKEN permissions: read or write. Setting this or can\_approve\_pull\_request\_reviews makes the module manage both, using "read" and false for an unset one. Both null (the default) leaves them as they are on GitHub. Changing them back to null resets them to "read" and false. | `string` | `null` | no |
 | delete\_branch\_on\_merge | Whether head branches are deleted automatically after pull requests are merged | `bool` | `false` | no |
 | description | Description of the repository | `string` | `""` | no |
+| github\_owned\_actions\_allowed | Whether actions owned by GitHub may run. Required when allowed\_actions = "selected", otherwise ignored. | `bool` | `null` | no |
 | gitignore\_template | The gitignore template to use | `string` | `""` | no |
 | has\_discussions | Whether discussions are enabled | `bool` | `true` | no |
 | has\_issues | Whether issues are enabled | `bool` | `true` | no |
@@ -206,11 +252,13 @@ vulnerability_alerts = true
 | merge\_commit\_message | Body of merge commits: PR\_BODY, PR\_TITLE or BLANK. The default is GitHub's. | `string` | `"PR_TITLE"` | no |
 | merge\_commit\_title | Title of merge commits: PR\_TITLE or MERGE\_MESSAGE. MERGE\_MESSAGE needs merge\_commit\_message = "PR\_TITLE". The default is GitHub's. | `string` | `"MERGE_MESSAGE"` | no |
 | rulesets | Repository rulesets, keyed by ruleset name. Each ruleset targets branches<br/>(default) or tags. `include` defaults to the default branch for branch<br/>rulesets and to all tags for tag rulesets. Rulesets on private<br/>repositories need a paid GitHub plan. | <pre>map(object({<br/>    target      = optional(string, "branch")<br/>    enforcement = optional(string, "active")<br/>    include     = optional(list(string))<br/>    exclude     = optional(list(string), [])<br/>    bypass_actors = optional(list(object({<br/>      actor_type  = string<br/>      actor_id    = optional(number)<br/>      bypass_mode = optional(string, "always")<br/>    })), [])<br/>    # BEGIN shared-rules-type<br/>    rules = optional(object({<br/>      creation                = optional(bool)<br/>      update                  = optional(bool)<br/>      deletion                = optional(bool, true)<br/>      non_fast_forward        = optional(bool, true)<br/>      required_linear_history = optional(bool)<br/>      required_signatures     = optional(bool)<br/>      pull_request = optional(object({<br/>        required_approving_review_count   = optional(number, 1)<br/>        dismiss_stale_reviews_on_push     = optional(bool, true)<br/>        require_code_owner_review         = optional(bool, false)<br/>        require_last_push_approval        = optional(bool, false)<br/>        required_review_thread_resolution = optional(bool, true)<br/>        allowed_merge_methods             = optional(list(string))<br/>      }))<br/>      required_status_checks = optional(object({<br/>        strict                   = optional(bool, false)<br/>        do_not_enforce_on_create = optional(bool, false)<br/>        checks = list(object({<br/>          context        = string<br/>          integration_id = optional(number)<br/>        }))<br/>      }))<br/>    }), {})<br/>    # END shared-rules-type<br/>  }))</pre> | `{}` | no |
+| sha\_pinning\_required | Whether actions must be pinned to a full-length commit SHA. The provider can't turn this off once it is on: false only works where it is already off. | `bool` | `null` | no |
 | squash\_merge\_commit\_message | Body of squash merge commits: PR\_BODY, COMMIT\_MESSAGES or BLANK. The default is GitHub's. | `string` | `"COMMIT_MESSAGES"` | no |
 | squash\_merge\_commit\_title | Title of squash merge commits: PR\_TITLE or COMMIT\_OR\_PR\_TITLE. COMMIT\_OR\_PR\_TITLE needs squash\_merge\_commit\_message = "COMMIT\_MESSAGES". The default is GitHub's. | `string` | `"COMMIT_OR_PR_TITLE"` | no |
 | team\_ids | Team IDs by key, normally the organization module's team\_ids output. Keys of teams found here use that ID, which also makes Terraform create the team first. Other keys are used as team slugs. | `map(string)` | `{}` | no |
 | teams | Team access to the repository: team slug (or a key of team\_ids) to<br/>permission, one of pull, triage, push, maintain or admin. Access granted<br/>outside this map is left alone. A null permission means no access is<br/>managed for that team. Code owners need push or higher. | `map(string)` | `{}` | no |
 | topics | The repository's topics. null (the default) leaves them as they are on GitHub. When set, it replaces all topics. | `set(string)` | `null` | no |
+| verified\_actions\_allowed | Whether Marketplace actions by verified creators may run. Used only when allowed\_actions = "selected". Defaults to false. | `bool` | `null` | no |
 | vulnerability\_alerts | Whether Dependabot alerts are enabled. null (the default) leaves them as they are on GitHub. Changing a set value back to null turns alerts off, because the provider disables them when it stops managing them. | `bool` | `null` | no |
 
 ## Outputs

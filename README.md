@@ -16,7 +16,7 @@ real state. Use the modules from your own root configuration.
 | Module | Manages |
 |--------|---------|
 | [`organization`](organization/README.md) | Organization settings, teams and memberships, organization rulesets |
-| [`repository`](repository/README.md) | One repository, its rulesets and team access (private and squash-only by default) |
+| [`repository`](repository/README.md) | One repository, its Actions settings, rulesets and team access (private and squash-only by default) |
 | [`repositories`](repositories/README.md) | Many repositories from shared **profiles**: define settings, rulesets and team access once, apply them everywhere, override per repository |
 
 [`examples/`](examples/README.md) shows `repositories` with profiles and the

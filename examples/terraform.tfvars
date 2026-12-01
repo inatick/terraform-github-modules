@@ -8,6 +8,11 @@ profiles = {
     settings = {
       delete_branch_on_merge = true
       allow_update_branch    = true
+
+      # Actions must be pinned to a commit SHA, and get a read-only token.
+      allowed_actions              = "all"
+      sha_pinning_required         = true
+      default_workflow_permissions = "read"
     }
     # Keys are teams in org_config below, or slugs of existing teams.
     teams = { engineering = "push" }

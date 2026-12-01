@@ -203,6 +203,64 @@ variable "topics" {
   }
 }
 
+variable "actions_enabled" {
+  type        = bool
+  default     = null
+  description = "Whether GitHub Actions is enabled. Setting this or any of the next five inputs makes the module manage the repository's Actions policy, with Actions enabled unless this is false. All null (the default) leaves the policy as it is on GitHub. Changing them all back to null resets the policy to enabled with all actions allowed, because the provider does that when it stops managing it."
+}
+
+variable "allowed_actions" {
+  type        = string
+  default     = null
+  description = "Which actions may run: all, local_only or selected. Required when the Actions policy is managed, unless actions_enabled is false."
+
+  validation {
+    condition     = var.allowed_actions == null || contains(["all", "local_only", "selected"], coalesce(var.allowed_actions, "none"))
+    error_message = "allowed_actions must be \"all\", \"local_only\" or \"selected\", or null."
+  }
+}
+
+variable "github_owned_actions_allowed" {
+  type        = bool
+  default     = null
+  description = "Whether actions owned by GitHub may run. Required when allowed_actions = \"selected\", otherwise ignored."
+}
+
+variable "verified_actions_allowed" {
+  type        = bool
+  default     = null
+  description = "Whether Marketplace actions by verified creators may run. Used only when allowed_actions = \"selected\". Defaults to false."
+}
+
+variable "action_patterns_allowed" {
+  type        = set(string)
+  default     = null
+  description = "Patterns of other actions that may run, such as \"my-org/*\". Used only when allowed_actions = \"selected\". Defaults to none."
+}
+
+variable "sha_pinning_required" {
+  type        = bool
+  default     = null
+  description = "Whether actions must be pinned to a full-length commit SHA. The provider can't turn this off once it is on: false only works where it is already off."
+}
+
+variable "default_workflow_permissions" {
+  type        = string
+  default     = null
+  description = "Default GITHUB_TOKEN permissions: read or write. Setting this or can_approve_pull_request_reviews makes the module manage both, using \"read\" and false for an unset one. Both null (the default) leaves them as they are on GitHub. Changing them back to null resets them to \"read\" and false."
+
+  validation {
+    condition     = var.default_workflow_permissions == null || contains(["read", "write"], coalesce(var.default_workflow_permissions, "none"))
+    error_message = "default_workflow_permissions must be \"read\" or \"write\", or null."
+  }
+}
+
+variable "can_approve_pull_request_reviews" {
+  type        = bool
+  default     = null
+  description = "Whether GitHub Actions can create and approve pull requests. See default_workflow_permissions."
+}
+
 variable "rulesets" {
   description = <<-EOT
     Repository rulesets, keyed by ruleset name. Each ruleset targets branches
