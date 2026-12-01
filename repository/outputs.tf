@@ -17,3 +17,8 @@ output "ruleset_ids" {
   description = "Map of ruleset name to GitHub ruleset ID"
   value       = { for k, v in github_repository_ruleset.this : k => v.ruleset_id }
 }
+
+output "teams" {
+  description = "Map of team (key of var.teams) to the permission it is granted"
+  value       = { for k, v in github_team_repository.this : k => v.permission }
+}

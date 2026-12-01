@@ -77,3 +77,22 @@ run "public_repos_with_rulesets_plan" {
     error_message = "Public repositories should keep their rulesets on the Free plan."
   }
 }
+
+run "team_access_does_not_need_a_paid_plan" {
+  command = plan
+
+  variables {
+    on_unsupported_rulesets = "skip"
+    repositories = {
+      private-app = {
+        profiles = ["protected"]
+        teams    = { platform = "push" }
+      }
+    }
+  }
+
+  assert {
+    condition     = output.repositories["private-app"].teams == { platform = "push" } && length(output.repositories["private-app"].ruleset_ids) == 0
+    error_message = "Private repositories should keep team access on the Free plan, even when their rulesets are skipped."
+  }
+}

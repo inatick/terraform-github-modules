@@ -9,6 +9,8 @@ profiles = {
       delete_branch_on_merge = true
       allow_update_branch    = true
     }
+    # Keys are teams in org_config below, or slugs of existing teams.
+    teams = { engineering = "push" }
     rulesets = {
       protect-default-branch = {
         rules = {
@@ -66,6 +68,7 @@ repositories = {
   # rulesets on private repositories (see on_unsupported_rulesets below).
   "internal-tools" = {
     description = "Internal scripts and tooling"
+    teams       = { engineering = "maintain", product = "pull" }
   }
 }
 

@@ -19,6 +19,8 @@ EXCLUDED_INPUTS = {
     "repository_name",
     "description",
     "rulesets",
+    "teams",
+    "team_ids",
 }
 
 
