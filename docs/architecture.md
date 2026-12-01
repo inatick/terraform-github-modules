@@ -30,16 +30,16 @@ plan or apply ([ADR 0002](adr/0002-module-repo-ci-without-plan-apply.md)).
 | Module | Resources | Inputs it depends on |
 |--------|-----------|----------------------|
 | `organization` | `github_organization_settings`, `github_team`, `github_team_membership`, `github_organization_ruleset`, `data.github_organization` | none |
-| `repository` | `github_repository`, `github_repository_vulnerability_alerts`, `github_repository_dependabot_security_updates`, `github_repository_ruleset`, `github_team_repository`, `github_actions_repository_permissions`, `github_workflow_repository_permissions` | none (`team_ids` optional) |
+| `repository` | `github_repository`, `github_repository_vulnerability_alerts`, `github_repository_dependabot_security_updates`, `github_repository_ruleset`, `github_team_repository`, `github_issue_label`, `github_actions_repository_permissions`, `github_workflow_repository_permissions` | none (`team_ids` optional) |
 | `repositories` | `module.repository` per repository, `data.github_organization` (plan lookup) | `owner` (`team_ids` optional) |
 
 ### Profiles
 
 `repositories` merges, for each repository, its default profiles, its own
-profiles and its own `settings`, `rulesets` and `teams`, in that order
+profiles and its own `settings`, `rulesets`, `teams` and `labels`, in that order
 ([ADR 0007](adr/0007-profiles-for-repository-config.md)). Settings merge key by
 key, ignoring unset values. Rulesets merge by name and are replaced as a whole,
-and `null` removes one. Teams merge by key, and `null` removes one. The result is the `resolved` output, and it's what
+and `null` removes one. Teams and labels merge by key, and `null` removes one. The result is the `resolved` output, and it's what
 `module.repository` receives.
 
 ### Team access
@@ -55,9 +55,10 @@ granted elsewhere is left alone.
 
 ### Types shared between modules
 
-HCL can't share a type between modules, so the ruleset type is written in
-`repository/` and `repositories/`, the `rules` object also in `organization/`,
-and the settings type in `repositories/` mirrors `repository/`'s inputs.
+HCL can't share a type between modules, so the ruleset and label types are
+written in `repository/` and `repositories/`, the `rules` object also in
+`organization/`, and the settings type in `repositories/` mirrors
+`repository/`'s inputs.
 `scripts/check-type-drift.py` (a pre-commit hook, so also in CI) fails if the
 copies differ.
 

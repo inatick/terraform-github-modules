@@ -9,13 +9,14 @@ locals {
   ])))
 
   # Merge the layers in order: default profiles, the repository's profiles,
-  # then the repository's own settings, rulesets and teams. Later layers win.
+  # then the repository's own settings, rulesets, teams and labels. Later
+  # layers win.
   #
   # Settings are merged key by key. Unset (null) attributes are dropped from
   # each layer first, so a layer that leaves a setting unset doesn't reset a
   # value an earlier layer set. Rulesets are merged by name: a later ruleset
   # with the same name replaces the earlier one as a whole, and null removes it.
-  # Teams are merged by key in the same way.
+  # Teams and labels are merged by key in the same way.
   resolved = {
     for name, repo in var.repositories : name => {
       description = repo.description
@@ -36,6 +37,12 @@ locals {
         for k, v in merge(concat(
           [for p in local.profile_names[name] : var.profiles[p].teams if contains(keys(var.profiles), p)],
           [repo.teams],
+        )...) : k => v if v != null
+      }
+      labels = {
+        for k, v in merge(concat(
+          [for p in local.profile_names[name] : var.profiles[p].labels if contains(keys(var.profiles), p)],
+          [repo.labels],
         )...) : k => v if v != null
       }
     }
@@ -136,4 +143,5 @@ module "repository" {
   rulesets = contains(local.skip_rulesets, each.key) ? {} : each.value.rulesets
   teams    = each.value.teams
   team_ids = var.team_ids
+  labels   = each.value.labels
 }

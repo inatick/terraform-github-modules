@@ -27,7 +27,7 @@ make ci              # pre-commit + validate + test, the same as CI's OpenTofu l
   both tools. See [ADR 0001](docs/adr/0001-opentofu-primary-terraform-compatible.md).
 - **No `provider` or `backend` blocks** in `organization/`, `repository/` or
   `repositories/`. Consumers configure the provider.
-- **Shared types.** The ruleset type is copied in `repository/` and
+- **Shared types.** The ruleset and label types are copied in `repository/` and
   `repositories/`, the `rules` object also in `organization/`, and
   `repositories/`' settings type mirrors `repository/`'s inputs. Change every
   copy together. `scripts/check-type-drift.py` (a pre-commit hook) fails if
