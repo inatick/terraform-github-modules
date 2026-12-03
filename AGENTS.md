@@ -16,6 +16,9 @@ Read `CONTEXT.md` first, then `CONTRIBUTING.md`.
   footer.
 - Never create tags or releases by hand, and never run apply against a real
   organization.
+- Patch versions get a tag but no GitHub Release (ADR 0009). Don't add
+  `[release]` to a PR title, or run the `force-github-release.yml` workflow,
+  unless a maintainer explicitly asks for it.
 - Pin any new GitHub Action to a full commit SHA with a `# vX.Y.Z` comment.
 
 ## Agent skills

@@ -15,6 +15,8 @@
     "@semantic-release/github": "12.0.11",
     "@semantic-release/release-notes-generator": "14.1.1",
     "conventional-changelog-conventionalcommits": "9.3.1",
-    "semantic-release": "26.0.1"
+    "git-log-parser": "1.2.1",
+    "semantic-release": "26.0.1",
+    "semver": "7.8.6"
   }
 }
