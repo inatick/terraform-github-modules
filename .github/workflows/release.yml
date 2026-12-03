@@ -2,9 +2,13 @@
 # push to main, so nothing is released unless CI is green.
 #
 # semantic-release reads the conventional commits since the last tag (the
-# squash-merged PR titles), tags vX.Y.Z and creates a GitHub Release with
-# generated notes. It never pushes commits back to main.
-# See docs/adr/0004-semantic-release-single-version.md.
+# squash-merged PR titles) and tags vX.Y.Z. Minor and major versions also get
+# a GitHub Release with generated notes; patch versions are tag only
+# (release/github-no-patch.mjs) unless the PR title contains [release].
+# force-github-release.yml adds a Release to an existing patch tag.
+# It never pushes commits back to main.
+# See docs/adr/0004-semantic-release-single-version.md and
+# docs/adr/0009-github-releases-for-minor-and-major-only.md.
 
 name: Release
 

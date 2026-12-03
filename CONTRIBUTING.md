@@ -67,7 +67,8 @@ and the `PR title` check enforces this. The title decides the release:
 
 | Title | Release |
 |-------|---------|
-| `fix: ...` | patch (`v1.2.3` → `v1.2.4`) |
+| `fix: ...` | patch (`v1.2.3` → `v1.2.4`), tag only, no GitHub Release |
+| `fix: ... [release]` | patch, with a GitHub Release (see below) |
 | `feat: ...` | minor (`v1.2.3` → `v1.3.0`) |
 | `feat!: ...`, or a `BREAKING CHANGE:` footer | major (`v1.2.3` → `v2.0.0`) |
 | `chore:`, `docs:`, `ci:`, `test:`, `refactor:` ... | no release |
@@ -77,6 +78,19 @@ an input's type in an incompatible way, changes a default that alters
 infrastructure, or raises `required_version` or the provider constraint.
 
 Releases are fully automated. Once CI passes on `main`, semantic-release tags
-the next version and publishes a GitHub Release. Never create tags by hand. To
+the next version. Minor and major versions also get a GitHub Release, whose
+notes cover everything since the previous minor, including fixes from
+patch-only tags (ADR 0009). Never create tags by hand. To
 preview the next version, run `make release-dry-run` (needs Node from
 `.nvmrc`, `npm ci` and `gh auth login`).
+
+If a patch really needs a GitHub Release (for example, a security fix that
+users must hear about), add `[release]` to the PR title before merging. The
+marker is removed from the release notes. If the patch is already tagged, run
+the **Force GitHub Release** workflow from `main` instead. It only works on an
+existing patch tag:
+
+```shell
+gh workflow run force-github-release.yml -f tag=v1.4.3 -f dry_run=true  # preview the notes
+gh workflow run force-github-release.yml -f tag=v1.4.3
+```

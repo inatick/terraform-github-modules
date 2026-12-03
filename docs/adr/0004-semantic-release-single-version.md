@@ -1,6 +1,6 @@
 # 0004. semantic-release, one version for the whole repo
 
-- Status: Accepted
+- Status: Accepted. The `github` plugin decision is superseded by [0009](0009-github-releases-for-minor-and-major-only.md).
 - Date: 2026-11-28
 
 ## Context

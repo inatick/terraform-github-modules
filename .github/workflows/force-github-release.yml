@@ -1,0 +1,75 @@
+# Create the GitHub Release for an existing patch tag. Patch versions are tag
+# only (ADR 0009); use this when a patch turns out to need a Release after it
+# was tagged. To get one at release time instead, add [release] to the PR title.
+#
+#   gh workflow run force-github-release.yml -f tag=v1.4.3
+#
+# It never creates tags: the tag must already exist.
+
+name: Force GitHub Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing patch tag, e.g. v1.4.3
+        required: true
+        type: string
+      dry_run:
+        description: Only print the notes, don't publish
+        required: false
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  force-github-release:
+    name: Force GitHub Release
+    # Only the workflow definition on main may publish.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # No dependency cache here: caches in release workflows are a
+      # cache-poisoning risk.
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify npm provenance and registry signatures
+        run: npm audit signatures
+
+      - name: Generate GitHub App token
+        id: app-token
+        if: ${{ !inputs.dry_run }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.ORG_CLIENT_ID }}
+          private-key: ${{ secrets.ORG_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Create GitHub Release
+        run: |
+          args=("$TAG")
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          node release/force-github-release.mjs "${args[@]}"
+        env:
+          TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
