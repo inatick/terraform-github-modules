@@ -1,7 +1,8 @@
 # Repository module
 
 Manages a single GitHub repository (visibility, merge methods, enabled
-features, templates and Actions settings), its rulesets, labels and team access to it. Defaults are opinionated: private,
+features, templates and Actions settings), its rulesets, labels, and team and
+collaborator access to it. Defaults are opinionated: private,
 squash-merge only, archived (not deleted) on destroy.
 
 To apply the same configuration to many repositories, use the
@@ -133,6 +134,29 @@ higher, and make sure the team is visible. Teams are secret by default, so set
 `privacy = "closed"` on teams the organization module creates.
 The CODEOWNERS file itself belongs in the repository
 ([ADR 0008](../docs/adr/0008-repository-file-contents-out-of-scope.md)).
+
+## Direct collaborators
+
+`collaborators` maps a GitHub username to `pull`, `triage`, `push`, `maintain`
+or `admin`:
+
+```hcl
+collaborators = {
+  octocat = "push"
+}
+```
+
+- Only the listed users are managed. Collaborators added elsewhere aren't
+  removed.
+- Removing a user, or setting them to `null`, removes them from the repository.
+- A user who isn't a collaborator yet is sent an invitation. They get access
+  once they accept it.
+- Import existing collaborators (ID `<repository>:<username>`), so the first
+  apply doesn't re-invite them. Use the username's casing as GitHub shows it.
+
+Prefer [team access](#team-access) for organization members: a team is granted
+once and its membership is managed in one place. Direct collaborators suit
+outside collaborators, who can't join teams.
 
 ## Labels
 
@@ -270,6 +294,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | [github_actions_repository_permissions.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_repository_permissions) | resource |
 | [github_issue_label.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/issue_label) | resource |
 | [github_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository) | resource |
+| [github_repository_collaborator.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_collaborator) | resource |
 | [github_repository_dependabot_security_updates.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_dependabot_security_updates) | resource |
 | [github_repository_ruleset.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset) | resource |
 | [github_repository_vulnerability_alerts.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_vulnerability_alerts) | resource |
@@ -292,6 +317,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | archive\_on\_destroy | Whether to archive the repository instead of deleting it on destroy | `bool` | `true` | no |
 | archived | Whether the repository is archived | `bool` | `false` | no |
 | can\_approve\_pull\_request\_reviews | Whether GitHub Actions can create and approve pull requests. See default\_workflow\_permissions. | `bool` | `null` | no |
+| collaborators | Direct collaborators: GitHub username to permission, one of pull, triage,<br/>push, maintain or admin. Collaborators not listed are left alone. A null<br/>permission means no access is managed for that user. A user who isn't a<br/>collaborator yet is sent an invitation. | `map(string)` | `{}` | no |
 | default\_workflow\_permissions | Default GITHUB\_TOKEN permissions: read or write. Setting this or can\_approve\_pull\_request\_reviews makes the module manage both, using "read" and false for an unset one. Both null (the default) leaves them as they are on GitHub. Changing them back to null resets them to "read" and false. | `string` | `null` | no |
 | delete\_branch\_on\_merge | Whether head branches are deleted automatically after pull requests are merged | `bool` | `false` | no |
 | dependabot\_security\_updates | Whether Dependabot opens pull requests that fix vulnerable dependencies. Needs Dependabot alerts (vulnerability\_alerts). null (the default) leaves it as it is on GitHub. Changing a set value back to null turns it off, because the provider disables it when it stops managing it. | `bool` | `null` | no |
@@ -324,6 +350,7 @@ values. GitHub can reject a value looser than the organization's setting.
 
 | Name | Description |
 | ---- | ----------- |
+| collaborators | Map of direct collaborator (key of var.collaborators) to the permission they are granted |
 | html\_url | The URL of the repository on GitHub |
 | labels | Map of managed label name to its color |
 | repository\_id | The ID of the repository |

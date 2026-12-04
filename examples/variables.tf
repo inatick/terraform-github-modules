@@ -74,7 +74,8 @@ variable "profiles" {
         }))
       }), {})
     })), {})
-    teams = optional(map(string), {})
+    teams         = optional(map(string), {})
+    collaborators = optional(map(string), {})
     labels = optional(map(object({
       color       = string
       description = optional(string, "")
@@ -153,7 +154,8 @@ variable "repositories" {
         }))
       }), {})
     })), {})
-    teams = optional(map(string), {})
+    teams         = optional(map(string), {})
+    collaborators = optional(map(string), {})
     labels = optional(map(object({
       color       = string
       description = optional(string, "")

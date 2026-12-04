@@ -21,6 +21,7 @@ EXCLUDED_INPUTS = {
     "description",
     "rulesets",
     "teams",
+    "collaborators",
     "team_ids",
     "labels",
 }
