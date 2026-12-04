@@ -23,6 +23,11 @@ output "teams" {
   value       = { for k, v in github_team_repository.this : k => v.permission }
 }
 
+output "collaborators" {
+  description = "Map of direct collaborator (key of var.collaborators) to the permission they are granted"
+  value       = { for k, v in github_repository_collaborator.this : k => v.permission }
+}
+
 output "labels" {
   description = "Map of managed label name to its color"
   value       = { for k, v in github_issue_label.this : k => v.color }

@@ -32,6 +32,9 @@ released tag. This repo has no backend and manages no real infrastructure.
 - **Team access**: a permission a repository grants to a team
   (`github_team_repository`). Distinct from team membership, which
   `organization/` manages.
+- **Direct collaborator**: a user granted a permission on one repository
+  (`github_repository_collaborator`), not through a team. GitHub calls this
+  direct access.
 - **Bypass actor**: an App, team, role or deploy key allowed to bypass a
   ruleset, always or only through pull requests.
 - **`ci-ok`**: the aggregate CI check, and the only check branch rules require.

@@ -11,7 +11,7 @@ variable "default_profiles" {
 }
 
 variable "profiles" {
-  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets, team access and labels."
+  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets, team access, collaborators and labels."
   nullable    = false
   default     = {}
   type = map(object({
@@ -95,6 +95,8 @@ variable "profiles" {
     # END shared-ruleset-type
     # Team slug (or key of team_ids) to permission.
     teams = optional(map(string), {})
+    # GitHub username to permission.
+    collaborators = optional(map(string), {})
     # BEGIN shared-label-type
     labels = optional(map(object({
       color       = string
@@ -108,8 +110,8 @@ variable "repositories" {
   description = <<-EOT
     Repositories to manage, keyed by repository name. Each one inherits
     default_profiles, then its own profiles (later profiles win), then its own
-    settings, rulesets, teams and labels. Set a ruleset, team or label to null
-    to remove an inherited one.
+    settings, rulesets, teams, collaborators and labels. Set a ruleset, team,
+    collaborator or label to null to remove an inherited one.
   EOT
   nullable    = false
   type = map(object({
@@ -193,6 +195,8 @@ variable "repositories" {
     # END shared-ruleset-type
     # Team slug (or key of team_ids) to permission.
     teams = optional(map(string), {})
+    # GitHub username to permission.
+    collaborators = optional(map(string), {})
     # BEGIN shared-label-type
     labels = optional(map(object({
       color       = string

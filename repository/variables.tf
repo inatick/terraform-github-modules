@@ -378,6 +378,23 @@ variable "teams" {
   }
 }
 
+variable "collaborators" {
+  type        = map(string)
+  default     = {}
+  nullable    = false
+  description = <<-EOT
+    Direct collaborators: GitHub username to permission, one of pull, triage,
+    push, maintain or admin. Collaborators not listed are left alone. A null
+    permission means no access is managed for that user. A user who isn't a
+    collaborator yet is sent an invitation.
+  EOT
+
+  validation {
+    condition     = alltrue([for p in values(var.collaborators) : p == null || contains(["pull", "triage", "push", "maintain", "admin"], coalesce(p, "none"))])
+    error_message = "Each collaborator permission must be pull, triage, push, maintain or admin (or null). Custom repository roles need GitHub Enterprise and are not supported."
+  }
+}
+
 variable "team_ids" {
   type        = map(string)
   default     = {}

@@ -165,6 +165,19 @@ resource "github_team_repository" "this" {
 }
 
 locals {
+  # As with teams, a null permission means "no access managed".
+  collaborators = { for user, permission in var.collaborators : user => permission if permission != null }
+}
+
+resource "github_repository_collaborator" "this" {
+  for_each = local.collaborators
+
+  repository = github_repository.this.name
+  username   = each.key
+  permission = each.value
+}
+
+locals {
   # The Actions policy is managed only when one of its inputs is set.
   manage_actions = anytrue([
     var.actions_enabled != null,
