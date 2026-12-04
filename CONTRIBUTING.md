@@ -37,7 +37,10 @@ make ci              # pre-commit + validate + test, the same as CI's OpenTofu l
   TFLint enforces this.
 - Every variable and output needs a `type` (variables) and a `description`.
 - Don't commit `.terraform.lock.hcl` for child modules. Only `examples/` keeps a
-  lock file.
+  lock file. It is an OpenTofu lock file: change it only with `tofu init` (for
+  example `tofu init -upgrade` in `examples/`). `terraform init` rewrites it
+  for `registry.terraform.io`, which fails CI, so `make validate` and
+  `make test` with `TOOL=terraform` put it back when they finish.
 - terraform-docs generates the section of each README between
   `<!-- BEGIN_TF_DOCS -->` and `<!-- END_TF_DOCS -->`. Run `make docs`, and
   don't edit that section by hand.

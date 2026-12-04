@@ -5,7 +5,9 @@ Read `CONTEXT.md` first, then `CONTRIBUTING.md`.
 ## Rules
 
 - Run `make ci` before proposing changes. To check Terraform compatibility,
-  also run `make test TOOL=terraform`.
+  also run `make test TOOL=terraform`. Run Terraform only through `make`
+  targets, which protect `examples/.terraform.lock.hcl`. That file is an
+  OpenTofu lock file, so update it only with `tofu init`.
 - Don't use OpenTofu-only syntax or `.tofu` files in modules (ADR 0001).
 - Don't add `provider` or `backend` blocks to modules. Don't commit child-module
   lock files.
