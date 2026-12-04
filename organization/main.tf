@@ -50,18 +50,16 @@ resource "github_team" "this" {
 resource "github_team_membership" "this" {
   for_each = {
     for pair in flatten([
-      for team_key, team_val in var.teams : [
-        for member in team_val.members : {
-          team   = team_key
-          member = member
-        }
-      ]
+      for team_key, team_val in var.teams : concat(
+        [for member in team_val.members : { team = team_key, member = member, role = "member" }],
+        [for member in team_val.maintainers : { team = team_key, member = member, role = "maintainer" }],
+      )
     ]) : "${pair.team}-${pair.member}" => pair
   }
 
   team_id  = github_team.this[each.value.team].id
   username = each.value.member
-  role     = "member"
+  role     = each.value.role
 }
 
 resource "github_organization_ruleset" "rulesets" {
