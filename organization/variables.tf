@@ -51,13 +51,19 @@ variable "teams" {
   type = map(object({
     description          = optional(string, "A description of the team")
     members              = optional(list(string), [])
+    maintainers          = optional(list(string), [])
     privacy              = optional(string)
     notification_setting = optional(string)
     parent_team_id       = optional(string)
     ldap_dn              = optional(string)
   }))
   default     = {}
-  description = "A map of teams and their members"
+  description = "A map of teams and their members. members get the member role and maintainers the maintainer role; a user can't be in both."
+
+  validation {
+    condition     = alltrue([for t in var.teams : length(setintersection(t.members, t.maintainers)) == 0])
+    error_message = "A user can't be in both members and maintainers of the same team."
+  }
 }
 
 variable "rulesets" {

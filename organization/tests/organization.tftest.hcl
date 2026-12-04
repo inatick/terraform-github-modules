@@ -64,7 +64,7 @@ run "teams_and_memberships_fan_out" {
 
   assert {
     condition     = alltrue([for m in github_team_membership.this : m.role == "member"])
-    error_message = "Memberships should use the member role."
+    error_message = "members should get the member role."
   }
 
   assert {
@@ -92,4 +92,44 @@ run "org_lookup_is_summary_only" {
     condition     = data.github_organization.this.summary_only == true
     error_message = "The organization lookup must use summary_only, so it doesn't read member emails."
   }
+}
+
+run "maintainers_get_the_maintainer_role" {
+  command = plan
+
+  variables {
+    teams = {
+      engineering = {
+        members     = ["alice"]
+        maintainers = ["bob"]
+      }
+    }
+  }
+
+  assert {
+    condition     = toset(keys(github_team_membership.this)) == toset(["engineering-alice", "engineering-bob"])
+    error_message = "Members and maintainers should share the team-member key."
+  }
+
+  assert {
+    condition     = github_team_membership.this["engineering-alice"].role == "member" && github_team_membership.this["engineering-bob"].role == "maintainer"
+    error_message = "members should get the member role and maintainers the maintainer role."
+  }
+}
+
+run "rejects_member_and_maintainer" {
+  command = plan
+
+  variables {
+    teams = {
+      engineering = {
+        members     = ["alice"]
+        maintainers = ["alice"]
+      }
+    }
+  }
+
+  expect_failures = [
+    var.teams,
+  ]
 }
