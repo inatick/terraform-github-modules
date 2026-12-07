@@ -111,7 +111,8 @@ variable "repositories" {
     Repositories to manage, keyed by repository name. Each one inherits
     default_profiles, then its own profiles (later profiles win), then its own
     settings, rulesets, teams, collaborators and labels. Set a ruleset, team,
-    collaborator or label to null to remove an inherited one.
+    collaborator or label to null to remove an inherited one. Deploy keys are
+    set per repository, not in profiles.
   EOT
   nullable    = false
   type = map(object({
@@ -197,6 +198,12 @@ variable "repositories" {
     teams = optional(map(string), {})
     # GitHub username to permission.
     collaborators = optional(map(string), {})
+    # Title to deploy key. Per repository only: GitHub doesn't allow a
+    # public key on more than one repository, so profiles can't set these.
+    deploy_keys = optional(map(object({
+      key       = string
+      read_only = optional(bool, true)
+    })), {})
     # BEGIN shared-label-type
     labels = optional(map(object({
       color       = string

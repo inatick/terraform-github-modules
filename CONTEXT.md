@@ -35,6 +35,9 @@ released tag. This repo has no backend and manages no real infrastructure.
 - **Direct collaborator**: a user granted a permission on one repository
   (`github_repository_collaborator`), not through a team. GitHub calls this
   direct access.
+- **Deploy key**: an SSH public key that gives access to one repository
+  (`github_repository_deploy_key`), read-only unless set otherwise. GitHub
+  doesn't allow the same key on two repositories, so profiles can't set them.
 - **Bypass actor**: an App, team, role or deploy key allowed to bypass a
   ruleset, always or only through pull requests.
 - **`ci-ok`**: the aggregate CI check, and the only check branch rules require.

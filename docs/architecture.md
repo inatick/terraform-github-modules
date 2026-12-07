@@ -30,7 +30,7 @@ plan or apply ([ADR 0002](adr/0002-module-repo-ci-without-plan-apply.md)).
 | Module | Resources | Inputs it depends on |
 |--------|-----------|----------------------|
 | `organization` | `github_organization_settings`, `github_team`, `github_team_membership`, `github_organization_ruleset`, `data.github_organization` | none |
-| `repository` | `github_repository`, `github_repository_vulnerability_alerts`, `github_repository_dependabot_security_updates`, `github_repository_ruleset`, `github_team_repository`, `github_issue_label`, `github_actions_repository_permissions`, `github_workflow_repository_permissions` | none (`team_ids` optional) |
+| `repository` | `github_repository`, `github_repository_vulnerability_alerts`, `github_repository_dependabot_security_updates`, `github_repository_ruleset`, `github_team_repository`, `github_repository_collaborator`, `github_repository_deploy_key`, `github_issue_label`, `github_actions_repository_permissions`, `github_workflow_repository_permissions` | none (`team_ids` optional) |
 | `repositories` | `module.repository` per repository, `data.github_organization` (plan lookup) | `owner` (`team_ids` optional) |
 
 ### Profiles
@@ -39,7 +39,9 @@ plan or apply ([ADR 0002](adr/0002-module-repo-ci-without-plan-apply.md)).
 profiles and its own `settings`, `rulesets`, `teams` and `labels`, in that order
 ([ADR 0007](adr/0007-profiles-for-repository-config.md)). Settings merge key by
 key, ignoring unset values. Rulesets merge by name and are replaced as a whole,
-and `null` removes one. Teams and labels merge by key, and `null` removes one. The result is the `resolved` output, and it's what
+and `null` removes one. Teams, collaborators and labels merge by key, and `null` removes one. Deploy
+keys are set per repository only, because GitHub doesn't allow a key on two
+repositories. The result is the `resolved` output, and it's what
 `module.repository` receives.
 
 ### Team access

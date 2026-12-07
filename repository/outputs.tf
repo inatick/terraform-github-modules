@@ -28,6 +28,11 @@ output "collaborators" {
   value       = { for k, v in github_repository_collaborator.this : k => v.permission }
 }
 
+output "deploy_keys" {
+  description = "Map of deploy key title to whether it is read-only"
+  value       = { for k, v in github_repository_deploy_key.this : k => v.read_only }
+}
+
 output "labels" {
   description = "Map of managed label name to its color"
   value       = { for k, v in github_issue_label.this : k => v.color }

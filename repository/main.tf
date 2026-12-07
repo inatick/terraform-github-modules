@@ -177,6 +177,15 @@ resource "github_repository_collaborator" "this" {
   permission = each.value
 }
 
+resource "github_repository_deploy_key" "this" {
+  for_each = { for title, k in var.deploy_keys : title => k if k != null }
+
+  repository = github_repository.this.name
+  title      = each.key
+  key        = each.value.key
+  read_only  = each.value.read_only
+}
+
 locals {
   # The Actions policy is managed only when one of its inputs is set.
   manage_actions = anytrue([

@@ -395,6 +395,36 @@ variable "collaborators" {
   }
 }
 
+variable "deploy_keys" {
+  description = <<-EOT
+    Deploy keys, keyed by title: an SSH public key and whether it is read-only
+    (the default). Keys not listed are left alone. A null key is not managed.
+    Changing a key or read_only replaces the deploy key. GitHub rejects a
+    public key that is already used by another repository or by a user.
+  EOT
+  nullable    = false
+  default     = {}
+  type = map(object({
+    key       = string
+    read_only = optional(bool, true)
+  }))
+
+  validation {
+    condition = alltrue([
+      for k in values(var.deploy_keys) : k == null || can(regex("^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\\.com) [A-Za-z0-9+/]+=*( .*)?$", trimspace(try(k.key, ""))))
+    ])
+    error_message = "Each deploy key must be an OpenSSH public key (ssh-ed25519, ssh-rsa, ecdsa-sha2-nistp256/384/521 or a security key type), such as the contents of id_ed25519.pub."
+  }
+
+  validation {
+    # Compare the type and key, ignoring the comment.
+    condition = length(distinct([
+      for k in values(var.deploy_keys) : try(regex("^\\S+\\s+\\S+", trimspace(k.key)), k.key) if k != null
+    ])) == length([for k in values(var.deploy_keys) : k if k != null])
+    error_message = "Each deploy key must use a different public key. GitHub doesn't allow the same key twice."
+  }
+}
+
 variable "team_ids" {
   type        = map(string)
   default     = {}

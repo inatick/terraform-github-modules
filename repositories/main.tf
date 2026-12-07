@@ -52,6 +52,8 @@ locals {
           [repo.labels],
         )...) : k => v if v != null
       }
+      # Not in profiles: GitHub doesn't allow a public key on two repositories.
+      deploy_keys = { for k, v in repo.deploy_keys : k => v if v != null }
     }
   }
 
@@ -76,6 +78,20 @@ locals {
     if try(r.settings.is_private, true) && !contains(local.private_with_secret_scanning, name)
   ] : []
 
+  # Repositories that share a deploy key, which GitHub rejects. Keys are
+  # compared by type and key, ignoring the comment. A key repeated within one
+  # repository is caught by the repository module.
+  deploy_key_repositories = {
+    for pair in flatten([
+      for name, r in local.resolved : [
+        for k in values(r.deploy_keys) : { key = try(regex("^\\S+\\s+\\S+", trimspace(k.key)), k.key), repository = name }
+      ]
+    ]) : pair.key => pair.repository...
+  }
+  shared_deploy_keys = sort([
+    for repos in values(local.deploy_key_repositories) : join(", ", sort(distinct(repos))) if length(distinct(repos)) > 1
+  ])
+
   on_free_plan  = lower(data.github_organization.this.plan) == "free"
   skip_rulesets = local.on_free_plan && var.on_unsupported_rulesets == "skip" ? local.private_with_rulesets : []
 }
@@ -88,6 +104,11 @@ data "github_organization" "this" {
     precondition {
       condition     = length(local.unknown_profiles) == 0
       error_message = "Unknown profile(s): ${join(", ", local.unknown_profiles)}. Every name in default_profiles and repositories[*].profiles must be a key of var.profiles."
+    }
+
+    precondition {
+      condition     = length(local.shared_deploy_keys) == 0
+      error_message = "GitHub doesn't allow a deploy key on more than one repository. These repositories share a key: ${join("; ", local.shared_deploy_keys)}. Use a separate key for each."
     }
 
     postcondition {
@@ -153,4 +174,5 @@ module "repository" {
   labels   = each.value.labels
 
   collaborators = each.value.collaborators
+  deploy_keys   = each.value.deploy_keys
 }
