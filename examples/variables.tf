@@ -156,6 +156,10 @@ variable "repositories" {
     })), {})
     teams         = optional(map(string), {})
     collaborators = optional(map(string), {})
+    deploy_keys = optional(map(object({
+      key       = string
+      read_only = optional(bool, true)
+    })), {})
     labels = optional(map(object({
       color       = string
       description = optional(string, "")

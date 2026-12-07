@@ -1,8 +1,8 @@
 # Repository module
 
 Manages a single GitHub repository (visibility, merge methods, enabled
-features, templates and Actions settings), its rulesets, labels, and team and
-collaborator access to it. Defaults are opinionated: private,
+features, templates and Actions settings), its rulesets, labels, deploy keys,
+and team and collaborator access to it. Defaults are opinionated: private,
 squash-merge only, archived (not deleted) on destroy.
 
 To apply the same configuration to many repositories, use the
@@ -158,6 +158,32 @@ Prefer [team access](#team-access) for organization members: a team is granted
 once and its membership is managed in one place. Direct collaborators suit
 outside collaborators, who can't join teams.
 
+## Deploy keys
+
+`deploy_keys` maps a title to an SSH public key. Keys are read-only unless
+`read_only = false`:
+
+```hcl
+deploy_keys = {
+  ci      = { key = file("keys/ci.pub") }
+  release = { key = file("keys/release.pub"), read_only = false }
+}
+```
+
+- Only the listed keys are managed. Keys added elsewhere aren't removed.
+- Removing a key, or setting it to `null`, removes it from the repository.
+- Changing `key`, `read_only` or the title replaces the deploy key.
+- GitHub doesn't allow a public key on more than one repository, or on a
+  repository and a user account. Use a separate key pair for each repository.
+- Import existing keys (ID `<repository>:<key ID>`), or the first apply fails
+  because the key is already in use.
+- Only the public key goes in the configuration and the state. Keep the
+  private key out of both.
+
+A deploy key with write access can push to the repository, subject to its
+rulesets. A bypass actor with `actor_type = "DeployKey"` lets **every** deploy
+key of the repository bypass that ruleset, not just one.
+
 ## Labels
 
 `labels` maps a label name to its color and an optional description:
@@ -296,6 +322,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | [github_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository) | resource |
 | [github_repository_collaborator.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_collaborator) | resource |
 | [github_repository_dependabot_security_updates.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_dependabot_security_updates) | resource |
+| [github_repository_deploy_key.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_deploy_key) | resource |
 | [github_repository_ruleset.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset) | resource |
 | [github_repository_vulnerability_alerts.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_vulnerability_alerts) | resource |
 | [github_team_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/team_repository) | resource |
@@ -321,6 +348,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | default\_workflow\_permissions | Default GITHUB\_TOKEN permissions: read or write. Setting this or can\_approve\_pull\_request\_reviews makes the module manage both, using "read" and false for an unset one. Both null (the default) leaves them as they are on GitHub. Changing them back to null resets them to "read" and false. | `string` | `null` | no |
 | delete\_branch\_on\_merge | Whether head branches are deleted automatically after pull requests are merged | `bool` | `false` | no |
 | dependabot\_security\_updates | Whether Dependabot opens pull requests that fix vulnerable dependencies. Needs Dependabot alerts (vulnerability\_alerts). null (the default) leaves it as it is on GitHub. Changing a set value back to null turns it off, because the provider disables it when it stops managing it. | `bool` | `null` | no |
+| deploy\_keys | Deploy keys, keyed by title: an SSH public key and whether it is read-only<br/>(the default). Keys not listed are left alone. A null key is not managed.<br/>Changing a key or read\_only replaces the deploy key. GitHub rejects a<br/>public key that is already used by another repository or by a user. | <pre>map(object({<br/>    key       = string<br/>    read_only = optional(bool, true)<br/>  }))</pre> | `{}` | no |
 | description | Description of the repository | `string` | `""` | no |
 | github\_owned\_actions\_allowed | Whether actions owned by GitHub may run. Required when allowed\_actions = "selected", otherwise ignored. | `bool` | `null` | no |
 | gitignore\_template | The gitignore template to use | `string` | `""` | no |
@@ -351,6 +379,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | Name | Description |
 | ---- | ----------- |
 | collaborators | Map of direct collaborator (key of var.collaborators) to the permission they are granted |
+| deploy\_keys | Map of deploy key title to whether it is read-only |
 | html\_url | The URL of the repository on GitHub |
 | labels | Map of managed label name to its color |
 | repository\_id | The ID of the repository |
