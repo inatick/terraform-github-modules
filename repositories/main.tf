@@ -9,15 +9,15 @@ locals {
   ])))
 
   # Merge the layers in order: default profiles, the repository's profiles,
-  # then the repository's own settings, rulesets, teams, collaborators and
-  # labels. Later
-  # layers win.
+  # then the repository's own settings, rulesets, teams, collaborators, labels
+  # and milestones. Later layers win.
   #
   # Settings are merged key by key. Unset (null) attributes are dropped from
   # each layer first, so a layer that leaves a setting unset doesn't reset a
   # value an earlier layer set. Rulesets are merged by name: a later ruleset
   # with the same name replaces the earlier one as a whole, and null removes it.
-  # Teams, collaborators and labels are merged by key in the same way.
+  # Teams, collaborators, labels and milestones are merged by key in the same
+  # way.
   resolved = {
     for name, repo in var.repositories : name => {
       description = repo.description
@@ -50,6 +50,12 @@ locals {
         for k, v in merge(concat(
           [for p in local.profile_names[name] : var.profiles[p].labels if contains(keys(var.profiles), p)],
           [repo.labels],
+        )...) : k => v if v != null
+      }
+      milestones = {
+        for k, v in merge(concat(
+          [for p in local.profile_names[name] : var.profiles[p].milestones if contains(keys(var.profiles), p)],
+          [repo.milestones],
         )...) : k => v if v != null
       }
       # Not in profiles: GitHub doesn't allow a public key on two repositories.
@@ -175,4 +181,5 @@ module "repository" {
 
   collaborators = each.value.collaborators
   deploy_keys   = each.value.deploy_keys
+  milestones    = each.value.milestones
 }

@@ -11,12 +11,13 @@ variable "default_profiles" {
 }
 
 variable "profiles" {
-  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets, team access, collaborators and labels."
+  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets, team access, collaborators, labels and milestones."
   nullable    = false
   default     = {}
   type = map(object({
     # BEGIN settings-type: one attribute per repository/ input, except
-    # repository_name, description, rulesets, teams, team_ids and labels
+    # repository_name, description, rulesets, teams, team_ids, labels and
+    # milestones
     # (scripts/check-type-drift.py).
     settings = optional(object({
       archived                         = optional(bool)
@@ -103,6 +104,13 @@ variable "profiles" {
       description = optional(string, "")
     })), {})
     # END shared-label-type
+    # BEGIN shared-milestone-type
+    milestones = optional(map(object({
+      description = optional(string, "")
+      due_date    = optional(string)
+      state       = optional(string, "open")
+    })), {})
+    # END shared-milestone-type
   }))
 }
 
@@ -110,9 +118,9 @@ variable "repositories" {
   description = <<-EOT
     Repositories to manage, keyed by repository name. Each one inherits
     default_profiles, then its own profiles (later profiles win), then its own
-    settings, rulesets, teams, collaborators and labels. Set a ruleset, team,
-    collaborator or label to null to remove an inherited one. Deploy keys are
-    set per repository, not in profiles.
+    settings, rulesets, teams, collaborators, labels and milestones. Set a
+    ruleset, team, collaborator, label or milestone to null to remove an
+    inherited one. Deploy keys are set per repository, not in profiles.
   EOT
   nullable    = false
   type = map(object({
@@ -210,6 +218,13 @@ variable "repositories" {
       description = optional(string, "")
     })), {})
     # END shared-label-type
+    # BEGIN shared-milestone-type
+    milestones = optional(map(object({
+      description = optional(string, "")
+      due_date    = optional(string)
+      state       = optional(string, "open")
+    })), {})
+    # END shared-milestone-type
   }))
 }
 

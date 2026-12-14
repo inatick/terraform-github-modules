@@ -473,3 +473,41 @@ variable "labels" {
     error_message = "Label names must be unique ignoring case, because GitHub label names are case-insensitive."
   }
 }
+
+variable "milestones" {
+  description = <<-EOT
+    Milestones to manage, keyed by title. Milestones not listed are left alone.
+    A null milestone is not managed. due_date is YYYY-MM-DD, and state is open
+    (the default) or closed. Milestones that already exist must be imported
+    first. Removing a managed milestone deletes it from GitHub, and from every
+    issue and pull request that has it: set state to closed to keep it.
+  EOT
+  nullable    = false
+  default     = {}
+  # BEGIN shared-milestone-type: keep identical in repository/ and repositories/
+  # (scripts/check-type-drift.py).
+  type = map(object({
+    description = optional(string, "")
+    due_date    = optional(string)
+    state       = optional(string, "open")
+  }))
+  # END shared-milestone-type
+
+  validation {
+    condition     = alltrue([for title in keys(var.milestones) : length(title) >= 1 && trimspace(title) == title])
+    error_message = "Each milestone title must be at least 1 character, without leading or trailing spaces."
+  }
+
+  validation {
+    # formatdate also rejects dates that don't exist, such as 2026-02-30.
+    condition = alltrue([
+      for m in values(var.milestones) : try(m.due_date, null) == null || can(formatdate("YYYY-MM-DD", "${m.due_date}T00:00:00Z"))
+    ])
+    error_message = "Each milestone due_date must be a valid date in YYYY-MM-DD format, such as \"2027-03-31\"."
+  }
+
+  validation {
+    condition     = alltrue([for m in values(var.milestones) : contains(["open", "closed"], try(m.state, "open"))])
+    error_message = "Each milestone state must be \"open\" or \"closed\"."
+  }
+}
