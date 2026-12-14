@@ -11,13 +11,13 @@ variable "default_profiles" {
 }
 
 variable "profiles" {
-  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets, team access, collaborators, labels and milestones."
+  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets, team access, collaborators, labels, milestones and environments."
   nullable    = false
   default     = {}
   type = map(object({
     # BEGIN settings-type: one attribute per repository/ input, except
-    # repository_name, description, rulesets, teams, team_ids, labels and
-    # milestones
+    # repository_name, description, rulesets, teams, team_ids, labels,
+    # milestones and environments
     # (scripts/check-type-drift.py).
     settings = optional(object({
       archived                         = optional(bool)
@@ -111,6 +111,19 @@ variable "profiles" {
       state       = optional(string, "open")
     })), {})
     # END shared-milestone-type
+    # BEGIN shared-environment-type
+    environments = optional(map(object({
+      wait_timer          = optional(number, 0)
+      can_admins_bypass   = optional(bool, true)
+      prevent_self_review = optional(bool, false)
+      reviewers = optional(object({
+        teams = optional(set(string), [])
+        users = optional(set(number), [])
+      }), {})
+      branch_patterns = optional(set(string), [])
+      tag_patterns    = optional(set(string), [])
+    })), {})
+    # END shared-environment-type
   }))
 }
 
@@ -118,9 +131,10 @@ variable "repositories" {
   description = <<-EOT
     Repositories to manage, keyed by repository name. Each one inherits
     default_profiles, then its own profiles (later profiles win), then its own
-    settings, rulesets, teams, collaborators, labels and milestones. Set a
-    ruleset, team, collaborator, label or milestone to null to remove an
-    inherited one. Deploy keys are set per repository, not in profiles.
+    settings, rulesets, teams, collaborators, labels, milestones and
+    environments. Set a ruleset, team, collaborator, label, milestone or
+    environment to null to remove an inherited one. Deploy keys are set per
+    repository, not in profiles.
   EOT
   nullable    = false
   type = map(object({
@@ -225,6 +239,19 @@ variable "repositories" {
       state       = optional(string, "open")
     })), {})
     # END shared-milestone-type
+    # BEGIN shared-environment-type
+    environments = optional(map(object({
+      wait_timer          = optional(number, 0)
+      can_admins_bypass   = optional(bool, true)
+      prevent_self_review = optional(bool, false)
+      reviewers = optional(object({
+        teams = optional(set(string), [])
+        users = optional(set(number), [])
+      }), {})
+      branch_patterns = optional(set(string), [])
+      tag_patterns    = optional(set(string), [])
+    })), {})
+    # END shared-environment-type
   }))
 }
 

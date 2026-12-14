@@ -281,3 +281,63 @@ resource "github_repository_milestone" "this" {
   due_date    = each.value.due_date
   state       = each.value.state
 }
+
+locals {
+  # As with labels, a null environment is not managed.
+  environments = { for name, e in var.environments : name => e if e != null }
+
+  # One entry per pattern. Git ref names can't contain ":", so keys are unique.
+  deployment_policies = merge([
+    for name, e in local.environments : merge(
+      { for p in e.branch_patterns : "${name}:branch:${p}" => { environment = name, branch = p, tag = null } },
+      { for p in e.tag_patterns : "${name}:tag:${p}" => { environment = name, branch = null, tag = p } },
+    )
+  ]...)
+}
+
+resource "github_repository_environment" "this" {
+  for_each = local.environments
+
+  repository          = github_repository.this.name
+  environment         = each.key
+  wait_timer          = each.value.wait_timer
+  can_admins_bypass   = each.value.can_admins_bypass
+  prevent_self_review = each.value.prevent_self_review
+
+  dynamic "reviewers" {
+    for_each = length(each.value.reviewers.teams) + length(each.value.reviewers.users) > 0 ? [each.value.reviewers] : []
+    content {
+      teams = [for t in reviewers.value.teams : tonumber(lookup(var.team_ids, t, t))]
+      users = reviewers.value.users
+    }
+  }
+
+  # protected_branches isn't offered: it only counts classic branch protection,
+  # not rulesets, and lets every branch deploy if there is none.
+  dynamic "deployment_branch_policy" {
+    for_each = length(each.value.branch_patterns) + length(each.value.tag_patterns) > 0 ? [1] : []
+    content {
+      protected_branches     = false
+      custom_branch_policies = true
+    }
+  }
+
+  # Reviewers need read access to the repository first.
+  depends_on = [github_team_repository.this, github_repository_collaborator.this]
+
+  lifecycle {
+    precondition {
+      condition     = alltrue([for t in each.value.reviewers.teams : contains(keys(var.team_ids), t) || can(regex("^[0-9]+$", t))])
+      error_message = "Each team reviewer of the ${each.key} environment of ${var.repository_name} must be a key of team_ids or a numeric team ID. The provider doesn't accept team slugs here."
+    }
+  }
+}
+
+resource "github_repository_environment_deployment_policy" "this" {
+  for_each = local.deployment_policies
+
+  repository     = github_repository.this.name
+  environment    = github_repository_environment.this[each.value.environment].environment
+  branch_pattern = each.value.branch
+  tag_pattern    = each.value.tag
+}

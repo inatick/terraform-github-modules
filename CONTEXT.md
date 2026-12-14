@@ -38,6 +38,10 @@ released tag. This repo has no backend and manages no real infrastructure.
 - **Deploy key**: an SSH public key that gives access to one repository
   (`github_repository_deploy_key`), read-only unless set otherwise. GitHub
   doesn't allow the same key on two repositories, so profiles can't set them.
+- **Environment**: a named deployment target of one repository
+  (`github_repository_environment`), with rules on who approves deployments and
+  which branches and tags can deploy. Its secrets and variables aren't managed
+  here.
 - **Milestone**: a titled goal in one repository, with an optional due date,
   that issues and pull requests are assigned to
   (`github_repository_milestone`). Not part of GitHub Projects, which these

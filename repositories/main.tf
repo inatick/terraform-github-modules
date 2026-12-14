@@ -9,15 +9,15 @@ locals {
   ])))
 
   # Merge the layers in order: default profiles, the repository's profiles,
-  # then the repository's own settings, rulesets, teams, collaborators, labels
-  # and milestones. Later layers win.
+  # then the repository's own settings, rulesets, teams, collaborators, labels,
+  # milestones and environments. Later layers win.
   #
   # Settings are merged key by key. Unset (null) attributes are dropped from
   # each layer first, so a layer that leaves a setting unset doesn't reset a
   # value an earlier layer set. Rulesets are merged by name: a later ruleset
   # with the same name replaces the earlier one as a whole, and null removes it.
-  # Teams, collaborators, labels and milestones are merged by key in the same
-  # way.
+  # Teams, collaborators, labels, milestones and environments are merged by key
+  # in the same way.
   resolved = {
     for name, repo in var.repositories : name => {
       description = repo.description
@@ -58,6 +58,12 @@ locals {
           [repo.milestones],
         )...) : k => v if v != null
       }
+      environments = {
+        for k, v in merge(concat(
+          [for p in local.profile_names[name] : var.profiles[p].environments if contains(keys(var.profiles), p)],
+          [repo.environments],
+        )...) : k => v if v != null
+      }
       # Not in profiles: GitHub doesn't allow a public key on two repositories.
       deploy_keys = { for k, v in repo.deploy_keys : k => v if v != null }
     }
@@ -83,6 +89,25 @@ locals {
     for name, r in local.resolved : name
     if try(r.settings.is_private, true) && !contains(local.private_with_secret_scanning, name)
   ] : []
+
+  # Private repositories with environments, which GitHub Free rejects, and those
+  # whose environments have rules that GitHub Team rejects or, worse, that the
+  # provider drops without an error.
+  private_with_environments = sort([
+    for name, r in local.resolved : name
+    if length(r.environments) > 0 && try(r.settings.is_private, true)
+  ])
+  private_with_environment_rules = sort([
+    for name, r in local.resolved : name
+    if try(r.settings.is_private, true) && anytrue([
+      for e in values(r.environments) : anytrue([
+        e.wait_timer > 0,
+        !e.can_admins_bypass,
+        e.prevent_self_review,
+        length(e.reviewers.teams) + length(e.reviewers.users) > 0,
+      ])
+    ])
+  ])
 
   # Repositories that share a deploy key, which GitHub rejects. Keys are
   # compared by type and key, ignoring the comment. A key repeated within one
@@ -125,6 +150,16 @@ data "github_organization" "this" {
     postcondition {
       condition     = lower(self.plan) != "free" || length(local.private_with_secret_scanning) == 0
       error_message = "The ${var.owner} organization is on the GitHub Free plan, where secret scanning only works on public repositories. Set secret_scanning and secret_scanning_push_protection to false for: ${join(", ", local.private_with_secret_scanning)}. Or make the repository public, or upgrade the plan."
+    }
+
+    postcondition {
+      condition     = lower(self.plan) != "free" || length(local.private_with_environments) == 0
+      error_message = "The ${var.owner} organization is on the GitHub Free plan, where environments only work on public repositories: ${join(", ", local.private_with_environments)}. Make each repository public, remove its environments, or upgrade the plan."
+    }
+
+    postcondition {
+      condition     = lower(self.plan) != "team" || length(local.private_with_environment_rules) == 0
+      error_message = "The ${var.owner} organization is on the GitHub Team plan, where environments of private repositories can only limit branches and tags. Remove wait_timer, reviewers, prevent_self_review and can_admins_bypass = false from the environments of: ${join(", ", local.private_with_environment_rules)}. Or make the repository public, or upgrade to GitHub Enterprise."
     }
   }
 }
@@ -182,4 +217,5 @@ module "repository" {
   collaborators = each.value.collaborators
   deploy_keys   = each.value.deploy_keys
   milestones    = each.value.milestones
+  environments  = each.value.environments
 }

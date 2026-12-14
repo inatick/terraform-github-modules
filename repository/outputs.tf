@@ -42,3 +42,8 @@ output "milestones" {
   description = "Map of managed milestone title to its number"
   value       = { for k, v in github_repository_milestone.this : k => v.number }
 }
+
+output "environments" {
+  description = "Names of the managed environments. Use these to add environment secrets and variables, so that the environment is created first."
+  value       = [for e in github_repository_environment.this : e.environment]
+}
