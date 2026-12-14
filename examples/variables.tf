@@ -10,7 +10,7 @@ variable "default_profiles" {
 }
 
 variable "profiles" {
-  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets, team access and labels."
+  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets, team access, labels and milestones."
   nullable    = false
   default     = {}
   type = map(object({
@@ -80,6 +80,11 @@ variable "profiles" {
       color       = string
       description = optional(string, "")
     })), {})
+    milestones = optional(map(object({
+      description = optional(string, "")
+      due_date    = optional(string)
+      state       = optional(string, "open")
+    })), {})
   }))
 }
 
@@ -87,8 +92,8 @@ variable "repositories" {
   description = <<-EOT
     Repositories to manage, keyed by repository name. Each one inherits
     default_profiles, then its own profiles (later profiles win), then its own
-    settings, rulesets, teams and labels. Set a ruleset, team or label to null
-    to remove an inherited one.
+    settings, rulesets, teams, labels and milestones. Set a ruleset, team,
+    label or milestone to null to remove an inherited one.
   EOT
   nullable    = false
   type = map(object({
@@ -163,6 +168,11 @@ variable "repositories" {
     labels = optional(map(object({
       color       = string
       description = optional(string, "")
+    })), {})
+    milestones = optional(map(object({
+      description = optional(string, "")
+      due_date    = optional(string)
+      state       = optional(string, "open")
     })), {})
   }))
 }

@@ -214,6 +214,36 @@ labels = {
 - Changing a key deletes the old label and creates a new one. To rename the label
   and keep it on its issues, add a `moved` block from the old key to the new one.
 
+## Milestones
+
+`milestones` maps a title to an optional description, due date (`YYYY-MM-DD`)
+and state (`open`, the default, or `closed`):
+
+```hcl
+milestones = {
+  "v2.0" = { description = "Drop the deprecated API", due_date = "2027-03-31" }
+  "v1.0" = { state = "closed" }
+}
+```
+
+- Only the listed milestones are managed. Others are left alone.
+- Milestones that already exist must be imported first (ID
+  `<owner>/<repository>/<number>`, with the number from the milestone's URL).
+- **Removing a milestone, or setting it to `null`, deletes it** from GitHub and
+  from every issue and pull request that has it. To finish a milestone, set
+  `state = "closed"` instead.
+- A milestone closed on GitHub is reopened by the next apply unless its `state`
+  is also `closed` here.
+- Changing a key deletes the old milestone and creates a new one. To rename the
+  milestone and keep it on its issues, add a `moved` block from the old key to
+  the new one.
+- **A due date can be changed but not removed.** The provider (6.13) fails to
+  apply an update that clears `due_date`, including one set on GitHub but not
+  here. To remove a due date, clear it on GitHub, run `tofu state rm` on the
+  milestone and import it again.
+
+Issues are assigned to milestones on GitHub, not here.
+
 ## Topics and Dependabot
 
 All three are left as they are on GitHub unless you set them, so existing
@@ -323,6 +353,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | [github_repository_collaborator.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_collaborator) | resource |
 | [github_repository_dependabot_security_updates.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_dependabot_security_updates) | resource |
 | [github_repository_deploy_key.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_deploy_key) | resource |
+| [github_repository_milestone.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_milestone) | resource |
 | [github_repository_ruleset.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset) | resource |
 | [github_repository_vulnerability_alerts.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_vulnerability_alerts) | resource |
 | [github_team_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/team_repository) | resource |
@@ -362,6 +393,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | license\_template | The license template to use | `string` | `""` | no |
 | merge\_commit\_message | Body of merge commits: PR\_BODY, PR\_TITLE or BLANK. The default is GitHub's. | `string` | `"PR_TITLE"` | no |
 | merge\_commit\_title | Title of merge commits: PR\_TITLE or MERGE\_MESSAGE. MERGE\_MESSAGE needs merge\_commit\_message = "PR\_TITLE". The default is GitHub's. | `string` | `"MERGE_MESSAGE"` | no |
+| milestones | Milestones to manage, keyed by title. Milestones not listed are left alone.<br/>A null milestone is not managed. due\_date is YYYY-MM-DD, and state is open<br/>(the default) or closed. Milestones that already exist must be imported<br/>first. Removing a managed milestone deletes it from GitHub, and from every<br/>issue and pull request that has it: set state to closed to keep it. | <pre>map(object({<br/>    description = optional(string, "")<br/>    due_date    = optional(string)<br/>    state       = optional(string, "open")<br/>  }))</pre> | `{}` | no |
 | rulesets | Repository rulesets, keyed by ruleset name. Each ruleset targets branches<br/>(default) or tags. `include` defaults to the default branch for branch<br/>rulesets and to all tags for tag rulesets. Rulesets on private<br/>repositories need a paid GitHub plan. | <pre>map(object({<br/>    target      = optional(string, "branch")<br/>    enforcement = optional(string, "active")<br/>    include     = optional(list(string))<br/>    exclude     = optional(list(string), [])<br/>    bypass_actors = optional(list(object({<br/>      actor_type  = string<br/>      actor_id    = optional(number)<br/>      bypass_mode = optional(string, "always")<br/>    })), [])<br/>    # BEGIN shared-rules-type<br/>    rules = optional(object({<br/>      creation                = optional(bool)<br/>      update                  = optional(bool)<br/>      deletion                = optional(bool, true)<br/>      non_fast_forward        = optional(bool, true)<br/>      required_linear_history = optional(bool)<br/>      required_signatures     = optional(bool)<br/>      pull_request = optional(object({<br/>        required_approving_review_count   = optional(number, 1)<br/>        dismiss_stale_reviews_on_push     = optional(bool, true)<br/>        require_code_owner_review         = optional(bool, false)<br/>        require_last_push_approval        = optional(bool, false)<br/>        required_review_thread_resolution = optional(bool, true)<br/>        allowed_merge_methods             = optional(list(string))<br/>      }))<br/>      required_status_checks = optional(object({<br/>        strict                   = optional(bool, false)<br/>        do_not_enforce_on_create = optional(bool, false)<br/>        checks = list(object({<br/>          context        = string<br/>          integration_id = optional(number)<br/>        }))<br/>      }))<br/>    }), {})<br/>    # END shared-rules-type<br/>  }))</pre> | `{}` | no |
 | secret\_scanning | Whether secret scanning is enabled. Set it together with secret\_scanning\_push\_protection, or leave both null (the default) to leave them as they are on GitHub. Private repositories need a paid GitHub plan and license. | `bool` | `null` | no |
 | secret\_scanning\_push\_protection | Whether pushes that contain secrets are blocked. Set it together with secret\_scanning. | `bool` | `null` | no |
@@ -382,6 +414,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | deploy\_keys | Map of deploy key title to whether it is read-only |
 | html\_url | The URL of the repository on GitHub |
 | labels | Map of managed label name to its color |
+| milestones | Map of managed milestone title to its number |
 | repository\_id | The ID of the repository |
 | repository\_name | The name of the repository |
 | ruleset\_ids | Map of ruleset name to GitHub ruleset ID |

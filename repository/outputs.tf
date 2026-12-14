@@ -37,3 +37,8 @@ output "labels" {
   description = "Map of managed label name to its color"
   value       = { for k, v in github_issue_label.this : k => v.color }
 }
+
+output "milestones" {
+  description = "Map of managed milestone title to its number"
+  value       = { for k, v in github_repository_milestone.this : k => v.number }
+}
