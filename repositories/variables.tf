@@ -11,13 +11,13 @@ variable "default_profiles" {
 }
 
 variable "profiles" {
-  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets, team access, collaborators, labels and environments."
+  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets, team access, collaborators, labels, milestones and environments."
   nullable    = false
   default     = {}
   type = map(object({
     # BEGIN settings-type: one attribute per repository/ input, except
-    # repository_name, description, rulesets, teams, team_ids, labels and
-    # environments
+    # repository_name, description, rulesets, teams, team_ids, labels,
+    # milestones and environments
     # (scripts/check-type-drift.py).
     settings = optional(object({
       archived                         = optional(bool)
@@ -104,6 +104,13 @@ variable "profiles" {
       description = optional(string, "")
     })), {})
     # END shared-label-type
+    # BEGIN shared-milestone-type
+    milestones = optional(map(object({
+      description = optional(string, "")
+      due_date    = optional(string)
+      state       = optional(string, "open")
+    })), {})
+    # END shared-milestone-type
     # BEGIN shared-environment-type
     environments = optional(map(object({
       wait_timer          = optional(number, 0)
@@ -124,9 +131,10 @@ variable "repositories" {
   description = <<-EOT
     Repositories to manage, keyed by repository name. Each one inherits
     default_profiles, then its own profiles (later profiles win), then its own
-    settings, rulesets, teams, collaborators, labels and environments. Set a
-    ruleset, team, collaborator, label or environment to null to remove an
-    inherited one. Deploy keys are set per repository, not in profiles.
+    settings, rulesets, teams, collaborators, labels, milestones and
+    environments. Set a ruleset, team, collaborator, label, milestone or
+    environment to null to remove an inherited one. Deploy keys are set per
+    repository, not in profiles.
   EOT
   nullable    = false
   type = map(object({
@@ -224,6 +232,13 @@ variable "repositories" {
       description = optional(string, "")
     })), {})
     # END shared-label-type
+    # BEGIN shared-milestone-type
+    milestones = optional(map(object({
+      description = optional(string, "")
+      due_date    = optional(string)
+      state       = optional(string, "open")
+    })), {})
+    # END shared-milestone-type
     # BEGIN shared-environment-type
     environments = optional(map(object({
       wait_timer          = optional(number, 0)

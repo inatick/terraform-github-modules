@@ -265,6 +265,24 @@ resource "github_issue_label" "this" {
 }
 
 locals {
+  # As with labels, a null milestone is not managed.
+  milestones = { for title, m in var.milestones : title => m if m != null }
+}
+
+resource "github_repository_milestone" "this" {
+  for_each = local.milestones
+
+  # The provider requires the owner here, unlike in its other repository
+  # resources. full_name is "<owner>/<name>".
+  owner       = split("/", github_repository.this.full_name)[0]
+  repository  = github_repository.this.name
+  title       = each.key
+  description = each.value.description
+  due_date    = each.value.due_date
+  state       = each.value.state
+}
+
+locals {
   # As with labels, a null environment is not managed.
   environments = { for name, e in var.environments : name => e if e != null }
 

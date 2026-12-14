@@ -1,5 +1,5 @@
 output "repositories" {
-  description = "Map of repository name to its ID, name, URL, ruleset IDs, team and collaborator permissions, label colors, deploy keys (title to read-only) and environment names"
+  description = "Map of repository name to its ID, name, URL, ruleset IDs, team and collaborator permissions, label colors, deploy keys (title to read-only), milestone numbers and environment names"
   value = {
     for k, m in module.repository : k => {
       id            = m.repository_id
@@ -10,13 +10,14 @@ output "repositories" {
       collaborators = m.collaborators
       labels        = m.labels
       deploy_keys   = m.deploy_keys
+      milestones    = m.milestones
       environments  = m.environments
     }
   }
 }
 
 output "resolved" {
-  description = "The effective configuration of each repository after merging its profiles: description, profiles applied, settings (unset settings use the repository module defaults), rulesets, teams, collaborators, labels, deploy keys and environments"
+  description = "The effective configuration of each repository after merging its profiles: description, profiles applied, settings (unset settings use the repository module defaults), rulesets, teams, collaborators, labels, deploy keys, milestones and environments"
   value       = local.resolved
 }
 

@@ -42,6 +42,10 @@ released tag. This repo has no backend and manages no real infrastructure.
   (`github_repository_environment`), with rules on who approves deployments and
   which branches and tags can deploy. Its secrets and variables aren't managed
   here.
+- **Milestone**: a titled goal in one repository, with an optional due date,
+  that issues and pull requests are assigned to
+  (`github_repository_milestone`). Not part of GitHub Projects, which these
+  modules don't manage.
 - **Bypass actor**: an App, team, role or deploy key allowed to bypass a
   ruleset, always or only through pull requests.
 - **`ci-ok`**: the aggregate CI check, and the only check branch rules require.

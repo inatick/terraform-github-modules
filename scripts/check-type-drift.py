@@ -6,6 +6,7 @@ HCL has no way to share a type between modules, so these types are copied:
 - the ruleset type (`# BEGIN shared-ruleset-type`) in repository/ and
   repositories/ (profiles and repositories)
 - the label type (`# BEGIN shared-label-type`) in the same places
+- the milestone type (`# BEGIN shared-milestone-type`) in the same places
 - the environment type (`# BEGIN shared-environment-type`) in the same places
 - the rules type (`# BEGIN shared-rules-type`) in those and in organization/
 - the settings type (`# BEGIN settings-type`) in repositories/, which must have
@@ -26,6 +27,7 @@ EXCLUDED_INPUTS = {
     "deploy_keys",
     "team_ids",
     "labels",
+    "milestones",
     "environments",
 }
 
@@ -82,6 +84,10 @@ ok &= compare("rules type", rules[0], rules[1:])
 labels = [("repository/variables.tf", inner(b)) for b in blocks("repository/variables.tf", "shared-label-type")]
 labels += [("repositories/variables.tf", inner(b)) for b in blocks("repositories/variables.tf", "shared-label-type")]
 ok &= compare("label type", labels[0], labels[1:])
+
+milestones = [("repository/variables.tf", inner(b)) for b in blocks("repository/variables.tf", "shared-milestone-type")]
+milestones += [("repositories/variables.tf", inner(b)) for b in blocks("repositories/variables.tf", "shared-milestone-type")]
+ok &= compare("milestone type", milestones[0], milestones[1:])
 
 environments = [("repository/variables.tf", inner(b)) for b in blocks("repository/variables.tf", "shared-environment-type")]
 environments += [("repositories/variables.tf", inner(b)) for b in blocks("repositories/variables.tf", "shared-environment-type")]
