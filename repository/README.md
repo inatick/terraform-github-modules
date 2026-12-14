@@ -214,6 +214,67 @@ labels = {
 - Changing a key deletes the old label and creates a new one. To rename the label
   and keep it on its issues, add a `moved` block from the old key to the new one.
 
+## Environments
+
+`environments` maps the name of a deployment environment to its protection
+rules. All of them are optional:
+
+```hcl
+environments = {
+  staging = {}
+  production = {
+    reviewers       = { teams = ["platform"], users = [583231] }
+    wait_timer      = 10 # minutes
+    branch_patterns = ["main"]
+    tag_patterns    = ["v*"]
+  }
+}
+
+team_ids = module.org.team_ids
+```
+
+- `reviewers.teams` takes keys of `team_ids` or numeric team IDs, and
+  `reviewers.users` takes numeric user IDs (`gh api users/<username> --jq .id`).
+  The provider doesn't accept team slugs or usernames. Up to 6 in total, and
+  one approval is enough.
+- Reviewers need at least read access to the repository. Give it with `teams`
+  or `collaborators`. Invited collaborators must accept the invitation first.
+- `prevent_self_review = true` stops people approving their own deployments, and
+  `can_admins_bypass = false` stops administrators skipping the rules.
+- With `branch_patterns` or `tag_patterns`, only matching branches and tags can
+  deploy. **With neither, every branch and tag can.** GitHub's "Protected
+  branches only" option isn't supported, because it counts classic branch
+  protection rules, not rulesets, and allows every branch if there are none.
+- Only the listed environments and patterns are managed. Others are left alone,
+  so a pattern added on GitHub still lets its branches deploy.
+- **Removing an environment, or setting it to `null`, deletes it** with its
+  secrets and variables. Changing a key does too, because it creates a new
+  environment. A `moved` block doesn't prevent that.
+- An environment that already exists doesn't need importing: creating the
+  resource replaces its settings. Its branch and tag patterns **must** be
+  imported, or the provider shows them as new in every plan:
+
+  ```hcl
+  import {
+    to = module.repo.github_repository_environment_deployment_policy.this["production:branch:main"]
+    id = "my-repo:production:<policy ID>" # gh api repos/<owner>/my-repo/environments/production/deployment-branch-policies
+  }
+  ```
+
+- If someone removes all of an environment's reviewers on GitHub, the provider
+  (6.13) doesn't notice, and the plan shows no changes.
+
+Environment secrets and variables aren't managed, so that secret values stay out
+of the state. The `environments` output lists the names, for resources in your
+own configuration that need them.
+
+> [!WARNING]
+> On private repositories, environments need GitHub Team, and every rule except
+> `branch_patterns` and `tag_patterns` needs GitHub Enterprise. On GitHub Team
+> the provider **silently ignores** `can_admins_bypass = false` there. The
+> [repositories](../repositories/README.md) module checks this at plan time.
+> This module doesn't.
+
 ## Topics and Dependabot
 
 All three are left as they are on GitHub unless you set them, so existing
@@ -323,6 +384,8 @@ values. GitHub can reject a value looser than the organization's setting.
 | [github_repository_collaborator.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_collaborator) | resource |
 | [github_repository_dependabot_security_updates.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_dependabot_security_updates) | resource |
 | [github_repository_deploy_key.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_deploy_key) | resource |
+| [github_repository_environment.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
+| [github_repository_environment_deployment_policy.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment_deployment_policy) | resource |
 | [github_repository_ruleset.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_ruleset) | resource |
 | [github_repository_vulnerability_alerts.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_vulnerability_alerts) | resource |
 | [github_team_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/team_repository) | resource |
@@ -350,6 +413,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | dependabot\_security\_updates | Whether Dependabot opens pull requests that fix vulnerable dependencies. Needs Dependabot alerts (vulnerability\_alerts). null (the default) leaves it as it is on GitHub. Changing a set value back to null turns it off, because the provider disables it when it stops managing it. | `bool` | `null` | no |
 | deploy\_keys | Deploy keys, keyed by title: an SSH public key and whether it is read-only<br/>(the default). Keys not listed are left alone. A null key is not managed.<br/>Changing a key or read\_only replaces the deploy key. GitHub rejects a<br/>public key that is already used by another repository or by a user. | <pre>map(object({<br/>    key       = string<br/>    read_only = optional(bool, true)<br/>  }))</pre> | `{}` | no |
 | description | Description of the repository | `string` | `""` | no |
+| environments | Deployment environments to manage, keyed by name. Environments not listed<br/>are left alone. A null environment is not managed. wait\_timer is in minutes.<br/>reviewers.teams takes keys of team\_ids or numeric team IDs, and<br/>reviewers.users takes numeric user IDs. branch\_patterns and tag\_patterns<br/>limit which branches and tags can deploy: with neither, all of them can.<br/>Removing a managed environment deletes it from GitHub, with its secrets and<br/>variables. | <pre>map(object({<br/>    wait_timer          = optional(number, 0)<br/>    can_admins_bypass   = optional(bool, true)<br/>    prevent_self_review = optional(bool, false)<br/>    reviewers = optional(object({<br/>      teams = optional(set(string), [])<br/>      users = optional(set(number), [])<br/>    }), {})<br/>    branch_patterns = optional(set(string), [])<br/>    tag_patterns    = optional(set(string), [])<br/>  }))</pre> | `{}` | no |
 | github\_owned\_actions\_allowed | Whether actions owned by GitHub may run. Required when allowed\_actions = "selected", otherwise ignored. | `bool` | `null` | no |
 | gitignore\_template | The gitignore template to use | `string` | `""` | no |
 | has\_discussions | Whether discussions are enabled | `bool` | `true` | no |
@@ -380,6 +444,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | ---- | ----------- |
 | collaborators | Map of direct collaborator (key of var.collaborators) to the permission they are granted |
 | deploy\_keys | Map of deploy key title to whether it is read-only |
+| environments | Names of the managed environments. Use these to add environment secrets and variables, so that the environment is created first. |
 | html\_url | The URL of the repository on GitHub |
 | labels | Map of managed label name to its color |
 | repository\_id | The ID of the repository |

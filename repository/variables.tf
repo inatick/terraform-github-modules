@@ -473,3 +473,72 @@ variable "labels" {
     error_message = "Label names must be unique ignoring case, because GitHub label names are case-insensitive."
   }
 }
+
+variable "environments" {
+  description = <<-EOT
+    Deployment environments to manage, keyed by name. Environments not listed
+    are left alone. A null environment is not managed. wait_timer is in minutes.
+    reviewers.teams takes keys of team_ids or numeric team IDs, and
+    reviewers.users takes numeric user IDs. branch_patterns and tag_patterns
+    limit which branches and tags can deploy: with neither, all of them can.
+    Removing a managed environment deletes it from GitHub, with its secrets and
+    variables.
+  EOT
+  nullable    = false
+  default     = {}
+  # BEGIN shared-environment-type: keep identical in repository/ and
+  # repositories/ (scripts/check-type-drift.py).
+  type = map(object({
+    wait_timer          = optional(number, 0)
+    can_admins_bypass   = optional(bool, true)
+    prevent_self_review = optional(bool, false)
+    reviewers = optional(object({
+      teams = optional(set(string), [])
+      users = optional(set(number), [])
+    }), {})
+    branch_patterns = optional(set(string), [])
+    tag_patterns    = optional(set(string), [])
+  }))
+  # END shared-environment-type
+
+  validation {
+    condition     = alltrue([for name in keys(var.environments) : length(name) >= 1 && length(name) <= 255 && trimspace(name) == name])
+    error_message = "Each environment name must be 1 to 255 characters, without leading or trailing spaces."
+  }
+
+  validation {
+    condition = (
+      length(distinct([for name, e in var.environments : lower(name) if e != null])) ==
+      length([for name, e in var.environments : name if e != null])
+    )
+    error_message = "Environment names must be unique ignoring case, because GitHub environment names are case-insensitive."
+  }
+
+  validation {
+    condition = alltrue([
+      for e in values(var.environments) : e.wait_timer >= 0 && e.wait_timer <= 43200 && floor(e.wait_timer) == e.wait_timer if e != null
+    ])
+    error_message = "Each environment wait_timer must be a whole number of minutes from 0 to 43200 (30 days)."
+  }
+
+  validation {
+    condition     = alltrue([for e in values(var.environments) : length(e.reviewers.teams) + length(e.reviewers.users) <= 6 if e != null])
+    error_message = "Each environment can have at most 6 reviewers, counting teams and users together."
+  }
+
+  validation {
+    condition = alltrue([
+      for e in values(var.environments) : !e.prevent_self_review || length(e.reviewers.teams) + length(e.reviewers.users) > 0 if e != null
+    ])
+    error_message = "An environment with prevent_self_review = true needs at least one reviewer."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for e in values(var.environments) : [
+        for p in setunion(e.branch_patterns, e.tag_patterns) : can(regex("^[^\\s:]+$", p)) && !startswith(p, "refs/")
+      ] if e != null
+    ]))
+    error_message = "Each environment branch or tag pattern must be a name pattern such as \"main\" or \"v*\", without spaces, colons or a refs/ prefix."
+  }
+}

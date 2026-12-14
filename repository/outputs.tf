@@ -37,3 +37,8 @@ output "labels" {
   description = "Map of managed label name to its color"
   value       = { for k, v in github_issue_label.this : k => v.color }
 }
+
+output "environments" {
+  description = "Names of the managed environments. Use these to add environment secrets and variables, so that the environment is created first."
+  value       = [for e in github_repository_environment.this : e.environment]
+}

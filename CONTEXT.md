@@ -38,6 +38,10 @@ released tag. This repo has no backend and manages no real infrastructure.
 - **Deploy key**: an SSH public key that gives access to one repository
   (`github_repository_deploy_key`), read-only unless set otherwise. GitHub
   doesn't allow the same key on two repositories, so profiles can't set them.
+- **Environment**: a named deployment target of one repository
+  (`github_repository_environment`), with rules on who approves deployments and
+  which branches and tags can deploy. Its secrets and variables aren't managed
+  here.
 - **Bypass actor**: an App, team, role or deploy key allowed to bypass a
   ruleset, always or only through pull requests.
 - **`ci-ok`**: the aggregate CI check, and the only check branch rules require.

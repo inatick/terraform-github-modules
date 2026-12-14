@@ -6,6 +6,7 @@ HCL has no way to share a type between modules, so these types are copied:
 - the ruleset type (`# BEGIN shared-ruleset-type`) in repository/ and
   repositories/ (profiles and repositories)
 - the label type (`# BEGIN shared-label-type`) in the same places
+- the environment type (`# BEGIN shared-environment-type`) in the same places
 - the rules type (`# BEGIN shared-rules-type`) in those and in organization/
 - the settings type (`# BEGIN settings-type`) in repositories/, which must have
   one attribute per repository/ input, with the same type
@@ -25,6 +26,7 @@ EXCLUDED_INPUTS = {
     "deploy_keys",
     "team_ids",
     "labels",
+    "environments",
 }
 
 
@@ -80,6 +82,10 @@ ok &= compare("rules type", rules[0], rules[1:])
 labels = [("repository/variables.tf", inner(b)) for b in blocks("repository/variables.tf", "shared-label-type")]
 labels += [("repositories/variables.tf", inner(b)) for b in blocks("repositories/variables.tf", "shared-label-type")]
 ok &= compare("label type", labels[0], labels[1:])
+
+environments = [("repository/variables.tf", inner(b)) for b in blocks("repository/variables.tf", "shared-environment-type")]
+environments += [("repositories/variables.tf", inner(b)) for b in blocks("repositories/variables.tf", "shared-environment-type")]
+ok &= compare("environment type", environments[0], environments[1:])
 
 inputs = {
     name: typ
