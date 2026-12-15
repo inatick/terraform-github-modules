@@ -35,6 +35,10 @@ released tag. This repo has no backend and manages no real infrastructure.
 - **Direct collaborator**: a user granted a permission on one repository
   (`github_repository_collaborator`), not through a team. GitHub calls this
   direct access.
+- **App installation**: a GitHub App installed in the organization. These
+  modules only choose which repositories it can access
+  (`github_app_installation_repository`), when it's set to selected
+  repositories. Installing the App, and its permissions, are done on GitHub.
 - **Deploy key**: an SSH public key that gives access to one repository
   (`github_repository_deploy_key`), read-only unless set otherwise. GitHub
   doesn't allow the same key on two repositories, so profiles can't set them.

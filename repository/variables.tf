@@ -395,6 +395,30 @@ variable "collaborators" {
   }
 }
 
+variable "app_installations" {
+  type        = map(string)
+  default     = {}
+  nullable    = false
+  description = <<-EOT
+    GitHub App installations to add the repository to: a name of your choosing,
+    such as the App's slug, to the installation ID. Each installation must
+    already exist and be set to selected repositories. Installations not listed
+    are left alone, and a null ID is not managed. Removing one removes the
+    repository from the installation. Needs a personal access token: the
+    provider can't do this when it authenticates as a GitHub App.
+  EOT
+
+  validation {
+    condition     = alltrue([for id in values(var.app_installations) : id == null || can(regex("^[1-9][0-9]*$", coalesce(id, "0")))])
+    error_message = "Each app installation ID must be a number, such as \"12345678\": the number at the end of the installation's settings URL."
+  }
+
+  validation {
+    condition     = length(distinct([for id in values(var.app_installations) : id if id != null])) == length([for id in values(var.app_installations) : id if id != null])
+    error_message = "Each app installation can be listed only once."
+  }
+}
+
 variable "deploy_keys" {
   description = <<-EOT
     Deploy keys, keyed by title: an SSH public key and whether it is read-only
