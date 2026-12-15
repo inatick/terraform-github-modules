@@ -158,6 +158,38 @@ Prefer [team access](#team-access) for organization members: a team is granted
 once and its membership is managed in one place. Direct collaborators suit
 outside collaborators, who can't join teams.
 
+## GitHub App installations
+
+`app_installations` adds the repository to GitHub Apps that are already
+installed in the organization. Each key is a name of your choosing, and each
+value is the installation ID, the number at the end of the installation's
+settings URL (`https://github.com/organizations/<org>/settings/installations/<ID>`):
+
+```hcl
+app_installations = {
+  renovate = "12345678"
+}
+```
+
+- The App must already be installed and set to **Only select repositories**.
+  Installing an App, and its permissions, are managed on GitHub. An
+  installation set to all repositories already includes this one. The
+  [repositories](../repositories/README.md) module checks both at plan time.
+  This module doesn't.
+- **Use a personal access token (classic) with the `repo` scope**, from a user
+  with admin access to the repository. The provider can't manage
+  installations when it authenticates as a GitHub App.
+- Only the listed installations are managed. Others are left alone.
+- Removing an installation, or setting it to `null`, removes the repository
+  from it, so the App loses access. GitHub doesn't allow an installation with
+  no repositories, so removing the last one fails.
+- Changing a key or an ID, or renaming the repository, removes the repository
+  from the installation and adds it again.
+- Import repositories the installation already has (ID
+  `<installation ID>:<repository>`), so the first apply doesn't add them again.
+- Don't also manage the installation with `github_app_installation_repositories`
+  in your own configuration: it removes every repository it doesn't list.
+
 ## Deploy keys
 
 `deploy_keys` maps a title to an SSH public key. Keys are read-only unless
@@ -409,6 +441,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | Name | Type |
 | ---- | ---- |
 | [github_actions_repository_permissions.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/actions_repository_permissions) | resource |
+| [github_app_installation_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/app_installation_repository) | resource |
 | [github_issue_label.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/issue_label) | resource |
 | [github_repository.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository) | resource |
 | [github_repository_collaborator.this](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_collaborator) | resource |
@@ -435,6 +468,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | allow\_squash\_merge | Whether squash merge is allowed | `bool` | `true` | no |
 | allow\_update\_branch | Whether to suggest updating pull request branches that are behind the base branch | `bool` | `false` | no |
 | allowed\_actions | Which actions may run: all, local\_only or selected. Required when the Actions policy is managed, unless actions\_enabled is false. | `string` | `null` | no |
+| app\_installations | GitHub App installations to add the repository to: a name of your choosing,<br/>such as the App's slug, to the installation ID. Each installation must<br/>already exist and be set to selected repositories. Installations not listed<br/>are left alone, and a null ID is not managed. Removing one removes the<br/>repository from the installation. Needs a personal access token: the<br/>provider can't do this when it authenticates as a GitHub App. | `map(string)` | `{}` | no |
 | archive\_on\_destroy | Whether to archive the repository instead of deleting it on destroy | `bool` | `true` | no |
 | archived | Whether the repository is archived | `bool` | `false` | no |
 | can\_approve\_pull\_request\_reviews | Whether GitHub Actions can create and approve pull requests. See default\_workflow\_permissions. | `bool` | `null` | no |
@@ -474,6 +508,7 @@ values. GitHub can reject a value looser than the organization's setting.
 
 | Name | Description |
 | ---- | ----------- |
+| app\_installations | Map of app installation (key of var.app\_installations) to its installation ID |
 | collaborators | Map of direct collaborator (key of var.collaborators) to the permission they are granted |
 | deploy\_keys | Map of deploy key title to whether it is read-only |
 | environments | Names of the managed environments. Use these to add environment secrets and variables, so that the environment is created first. |

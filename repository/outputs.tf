@@ -28,6 +28,11 @@ output "collaborators" {
   value       = { for k, v in github_repository_collaborator.this : k => v.permission }
 }
 
+output "app_installations" {
+  description = "Map of app installation (key of var.app_installations) to its installation ID"
+  value       = { for k, v in github_app_installation_repository.this : k => v.installation_id }
+}
+
 output "deploy_keys" {
   description = "Map of deploy key title to whether it is read-only"
   value       = { for k, v in github_repository_deploy_key.this : k => v.read_only }

@@ -11,13 +11,13 @@ variable "default_profiles" {
 }
 
 variable "profiles" {
-  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets, team access, collaborators, labels, milestones and environments."
+  description = "Named, reusable repository configuration. Each profile can set repository settings, rulesets, team access, collaborators, app installations, labels, milestones and environments."
   nullable    = false
   default     = {}
   type = map(object({
     # BEGIN settings-type: one attribute per repository/ input, except
     # repository_name, description, rulesets, teams, team_ids, labels,
-    # milestones and environments
+    # milestones, environments and app_installations
     # (scripts/check-type-drift.py).
     settings = optional(object({
       archived                         = optional(bool)
@@ -98,6 +98,8 @@ variable "profiles" {
     teams = optional(map(string), {})
     # GitHub username to permission.
     collaborators = optional(map(string), {})
+    # Name of your choosing to GitHub App installation ID.
+    app_installations = optional(map(string), {})
     # BEGIN shared-label-type
     labels = optional(map(object({
       color       = string
@@ -131,10 +133,10 @@ variable "repositories" {
   description = <<-EOT
     Repositories to manage, keyed by repository name. Each one inherits
     default_profiles, then its own profiles (later profiles win), then its own
-    settings, rulesets, teams, collaborators, labels, milestones and
-    environments. Set a ruleset, team, collaborator, label, milestone or
-    environment to null to remove an inherited one. Deploy keys are set per
-    repository, not in profiles.
+    settings, rulesets, teams, collaborators, app installations, labels,
+    milestones and environments. Set a ruleset, team, collaborator, app
+    installation, label, milestone or environment to null to remove an
+    inherited one. Deploy keys are set per repository, not in profiles.
   EOT
   nullable    = false
   type = map(object({
@@ -220,6 +222,8 @@ variable "repositories" {
     teams = optional(map(string), {})
     # GitHub username to permission.
     collaborators = optional(map(string), {})
+    # Name of your choosing to GitHub App installation ID.
+    app_installations = optional(map(string), {})
     # Title to deploy key. Per repository only: GitHub doesn't allow a
     # public key on more than one repository, so profiles can't set these.
     deploy_keys = optional(map(object({

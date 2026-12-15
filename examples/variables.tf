@@ -74,8 +74,9 @@ variable "profiles" {
         }))
       }), {})
     })), {})
-    teams         = optional(map(string), {})
-    collaborators = optional(map(string), {})
+    teams             = optional(map(string), {})
+    collaborators     = optional(map(string), {})
+    app_installations = optional(map(string), {})
     labels = optional(map(object({
       color       = string
       description = optional(string, "")
@@ -171,8 +172,9 @@ variable "repositories" {
         }))
       }), {})
     })), {})
-    teams         = optional(map(string), {})
-    collaborators = optional(map(string), {})
+    teams             = optional(map(string), {})
+    collaborators     = optional(map(string), {})
+    app_installations = optional(map(string), {})
     deploy_keys = optional(map(object({
       key       = string
       read_only = optional(bool, true)

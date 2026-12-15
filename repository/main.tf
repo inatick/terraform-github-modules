@@ -177,6 +177,21 @@ resource "github_repository_collaborator" "this" {
   permission = each.value
 }
 
+locals {
+  # As with teams, a null installation ID means "not managed".
+  app_installations = { for name, id in var.app_installations : name => id if id != null }
+}
+
+# Adds the repository to an App installation that is set to selected
+# repositories. The provider reads the installation's repositories by name, so
+# renaming the repository replaces this resource.
+resource "github_app_installation_repository" "this" {
+  for_each = local.app_installations
+
+  installation_id = each.value
+  repository      = github_repository.this.name
+}
+
 resource "github_repository_deploy_key" "this" {
   for_each = { for title, k in var.deploy_keys : title => k if k != null }
 

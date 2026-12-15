@@ -16,8 +16,8 @@ real state. Use the modules from your own root configuration.
 | Module | Manages |
 |--------|---------|
 | [`organization`](organization/README.md) | Organization settings, teams and memberships, organization rulesets |
-| [`repository`](repository/README.md) | One repository, its Actions and security settings, rulesets, labels, milestones, environments and team access (private and squash-only by default) |
-| [`repositories`](repositories/README.md) | Many repositories from shared **profiles**: define settings, rulesets, team access, labels, milestones and environments once, apply them everywhere, override per repository |
+| [`repository`](repository/README.md) | One repository, its Actions and security settings, rulesets, labels, milestones, environments, team access and GitHub App installations (private and squash-only by default) |
+| [`repositories`](repositories/README.md) | Many repositories from shared **profiles**: define settings, rulesets, team access, App installations, labels, milestones and environments once, apply them everywhere, override per repository |
 
 [`examples/`](examples/README.md) shows `repositories` with profiles and the
 `organization` module, and CI plans it against a mocked provider.

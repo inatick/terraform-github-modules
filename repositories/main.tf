@@ -9,15 +9,15 @@ locals {
   ])))
 
   # Merge the layers in order: default profiles, the repository's profiles,
-  # then the repository's own settings, rulesets, teams, collaborators, labels,
-  # milestones and environments. Later layers win.
+  # then the repository's own settings, rulesets, teams, collaborators, app
+  # installations, labels, milestones and environments. Later layers win.
   #
   # Settings are merged key by key. Unset (null) attributes are dropped from
   # each layer first, so a layer that leaves a setting unset doesn't reset a
   # value an earlier layer set. Rulesets are merged by name: a later ruleset
   # with the same name replaces the earlier one as a whole, and null removes it.
-  # Teams, collaborators, labels, milestones and environments are merged by key
-  # in the same way.
+  # Teams, collaborators, app installations, labels, milestones and
+  # environments are merged by key in the same way.
   resolved = {
     for name, repo in var.repositories : name => {
       description = repo.description
@@ -44,6 +44,12 @@ locals {
         for k, v in merge(concat(
           [for p in local.profile_names[name] : var.profiles[p].collaborators if contains(keys(var.profiles), p)],
           [repo.collaborators],
+        )...) : k => v if v != null
+      }
+      app_installations = {
+        for k, v in merge(concat(
+          [for p in local.profile_names[name] : var.profiles[p].app_installations if contains(keys(var.profiles), p)],
+          [repo.app_installations],
         )...) : k => v if v != null
       }
       labels = {
@@ -109,6 +115,9 @@ locals {
     ])
   ])
 
+  # Every app installation ID used, so that they're looked up only when needed.
+  app_installation_ids = sort(distinct(flatten([for r in values(local.resolved) : values(r.app_installations)])))
+
   # Repositories that share a deploy key, which GitHub rejects. Keys are
   # compared by type and key, ignoring the comment. A key repeated within one
   # repository is caught by the repository module.
@@ -164,6 +173,28 @@ data "github_organization" "this" {
   }
 }
 
+# Checks at plan time that each app installation exists and is set to selected
+# repositories: GitHub can't remove a repository from one set to all of them.
+# Listing installations needs an organization owner, so it's only read when one
+# is used.
+# Only its postconditions use it, which tflint doesn't count.
+# tflint-ignore: terraform_unused_declarations
+data "github_organization_app_installations" "this" {
+  count = length(local.app_installation_ids) > 0 ? 1 : 0
+
+  lifecycle {
+    postcondition {
+      condition     = length(setsubtract(local.app_installation_ids, [for i in self.installations : tostring(i.id)])) == 0
+      error_message = "These app installation IDs aren't installations in the ${var.owner} organization: ${join(", ", setsubtract(local.app_installation_ids, [for i in self.installations : tostring(i.id)]))}. Install the App first, and use the number at the end of the installation's settings URL."
+    }
+
+    postcondition {
+      condition     = length([for i in self.installations : i.id if i.repository_selection == "all" && contains(local.app_installation_ids, tostring(i.id))]) == 0
+      error_message = "These app installations are set to all repositories, so they can't be managed per repository: ${join(", ", [for i in self.installations : "${i.app_slug} (${i.id})" if i.repository_selection == "all" && contains(local.app_installation_ids, tostring(i.id))])}. Set them to \"Only select repositories\" on GitHub, or remove them from app_installations."
+    }
+  }
+}
+
 module "repository" {
   source   = "../repository"
   for_each = local.resolved
@@ -214,8 +245,9 @@ module "repository" {
   team_ids = var.team_ids
   labels   = each.value.labels
 
-  collaborators = each.value.collaborators
-  deploy_keys   = each.value.deploy_keys
-  milestones    = each.value.milestones
-  environments  = each.value.environments
+  collaborators     = each.value.collaborators
+  app_installations = each.value.app_installations
+  deploy_keys       = each.value.deploy_keys
+  milestones        = each.value.milestones
+  environments      = each.value.environments
 }
