@@ -53,6 +53,7 @@ variable "profiles" {
       sha_pinning_required             = optional(bool)
       default_workflow_permissions     = optional(string)
       can_approve_pull_request_reviews = optional(bool)
+      detect_unmanaged_access          = optional(bool)
     }), {})
     # END settings-type
     # BEGIN shared-ruleset-type
@@ -177,6 +178,7 @@ variable "repositories" {
       sha_pinning_required             = optional(bool)
       default_workflow_permissions     = optional(string)
       can_approve_pull_request_reviews = optional(bool)
+      detect_unmanaged_access          = optional(bool)
     }), {})
     # END settings-type
     # BEGIN shared-ruleset-type

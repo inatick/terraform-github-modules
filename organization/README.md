@@ -71,6 +71,42 @@ On GitHub Team, use both:
 On GitHub Free, profiles are the only option, and their rulesets only take
 effect on public repositories.
 
+## Unmanaged access
+
+Team memberships only manage the users they list, and organization membership
+isn't managed at all, so people added by hand on GitHub go unnoticed. With
+`detect_unmanaged_access = true`, plans warn about:
+
+- teams that `teams` doesn't declare
+- members of a declared team that it doesn't list (immediate members only:
+  members of a child team belong to that team)
+
+With `known_members` as well, plans also warn about:
+
+- organization members that neither a team nor `known_members` declares
+- members whose role differs: owners that aren't in `known_members.admins`,
+  and `known_members.admins` that aren't owners
+
+Nothing is changed. Team members and maintainers are expected with the member
+role, so list owners in `admins` even when they're in a team:
+
+```hcl
+detect_unmanaged_access = true
+known_members = {
+  admins  = ["founder"]   # organization owners
+  members = ["auditor"]   # members in no team
+}
+```
+
+> [!NOTE]
+> The member check reads every member's email through the provider, so it
+> needs a token with the `read:user` or `user:email` scope. A GitHub App token
+> can't do it: leave `known_members` unset and only the team checks run.
+
+Outside collaborators aren't members. The
+[repository](../repository/README.md#unmanaged-access) module checks them, and
+teams, on each repository.
+
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
 
@@ -99,6 +135,8 @@ effect on public repositories.
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
 | org\_name | The name of the organization | `string` | n/a | yes |
+| detect\_unmanaged\_access | Warn at plan about access granted outside this module, such as by hand:<br/>teams that teams doesn't declare, and team members it doesn't list. With<br/>known\_members, also organization members and owners it doesn't declare.<br/>Nothing is changed. | `bool` | `false` | no |
+| known\_members | Organization members that detect\_unmanaged\_access expects, by role. admins<br/>are the organization's owners. members are the members in no team: team<br/>members and maintainers are expected already, with the member role. Null<br/>skips the organization member check, which needs a token with the<br/>read:user or user:email scope (a GitHub App token can't do it).<br/>Membership itself isn't managed. | <pre>object({<br/>    admins  = optional(list(string), [])<br/>    members = optional(list(string), [])<br/>  })</pre> | `null` | no |
 | rulesets | Organization rulesets, keyed by ruleset name. They need GitHub Team or<br/>above. The rules object is the same as the repository module's. Target<br/>repositories with repository\_name (default: all repositories) or<br/>repository\_id, not both. include defaults to the default branch for branch<br/>rulesets and to all tags for tag rulesets. | <pre>map(object({<br/>    target      = optional(string, "branch")<br/>    enforcement = optional(string, "active")<br/>    include     = optional(list(string))<br/>    exclude     = optional(list(string), [])<br/>    repository_name = optional(object({<br/>      include   = optional(list(string), ["~ALL"])<br/>      exclude   = optional(list(string), [])<br/>      protected = optional(bool, false)<br/>    }))<br/>    repository_id = optional(list(number))<br/>    bypass_actors = optional(list(object({<br/>      actor_type  = string<br/>      actor_id    = optional(number)<br/>      bypass_mode = optional(string, "always")<br/>    })), [])<br/>    # BEGIN shared-rules-type<br/>    rules = optional(object({<br/>      creation                = optional(bool)<br/>      update                  = optional(bool)<br/>      deletion                = optional(bool, true)<br/>      non_fast_forward        = optional(bool, true)<br/>      required_linear_history = optional(bool)<br/>      required_signatures     = optional(bool)<br/>      pull_request = optional(object({<br/>        required_approving_review_count   = optional(number, 1)<br/>        dismiss_stale_reviews_on_push     = optional(bool, true)<br/>        require_code_owner_review         = optional(bool, false)<br/>        require_last_push_approval        = optional(bool, false)<br/>        required_review_thread_resolution = optional(bool, true)<br/>        allowed_merge_methods             = optional(list(string))<br/>      }))<br/>      required_status_checks = optional(object({<br/>        strict                   = optional(bool, false)<br/>        do_not_enforce_on_create = optional(bool, false)<br/>        checks = list(object({<br/>          context        = string<br/>          integration_id = optional(number)<br/>        }))<br/>      }))<br/>    }), {})<br/>    # END shared-rules-type<br/>  }))</pre> | `{}` | no |
 | settings | Organization settings | <pre>object({<br/>    billing_email                                                = optional(string)<br/>    company                                                      = optional(string)<br/>    blog                                                         = optional(string)<br/>    email                                                        = optional(string)<br/>    twitter_username                                             = optional(string)<br/>    location                                                     = optional(string)<br/>    name                                                         = optional(string)<br/>    description                                                  = optional(string)<br/>    has_organization_projects                                    = optional(bool)<br/>    has_repository_projects                                      = optional(bool)<br/>    default_repository_permission                                = optional(string)<br/>    members_can_create_repositories                              = optional(bool)<br/>    members_can_create_public_repositories                       = optional(bool)<br/>    members_can_create_private_repositories                      = optional(bool)<br/>    members_can_create_internal_repositories                     = optional(bool)<br/>    members_can_create_pages                                     = optional(bool)<br/>    members_can_create_public_pages                              = optional(bool)<br/>    members_can_create_private_pages                             = optional(bool)<br/>    members_can_fork_private_repositories                        = optional(bool)<br/>    web_commit_signoff_required                                  = optional(bool)<br/>    advanced_security_enabled_for_new_repositories               = optional(bool)<br/>    dependabot_alerts_enabled_for_new_repositories               = optional(bool)<br/>    dependabot_security_updates_enabled_for_new_repositories     = optional(bool)<br/>    dependency_graph_enabled_for_new_repositories                = optional(bool)<br/>    secret_scanning_enabled_for_new_repositories                 = optional(bool)<br/>    secret_scanning_push_protection_enabled_for_new_repositories = optional(bool)<br/><br/>  })</pre> | `{}` | no |
 | teams | A map of teams and their members. members get the member role and maintainers the maintainer role; a user can't be in both. | <pre>map(object({<br/>    description          = optional(string, "A description of the team")<br/>    members              = optional(list(string), [])<br/>    maintainers          = optional(list(string), [])<br/>    privacy              = optional(string)<br/>    notification_setting = optional(string)<br/>    parent_team_id       = optional(string)<br/>    ldap_dn              = optional(string)<br/>  }))</pre> | `{}` | no |

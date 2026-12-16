@@ -177,6 +177,54 @@ resource "github_repository_collaborator" "this" {
   permission = each.value
 }
 
+# Access granted outside this module, such as by hand on GitHub. Read only when
+# detect_unmanaged_access is set. The checks below warn at plan and change
+# nothing. Permission changes to declared access already show as drift.
+data "github_collaborators" "direct" {
+  count = var.detect_unmanaged_access ? 1 : 0
+
+  owner       = split("/", github_repository.this.full_name)[0]
+  repository  = github_repository.this.name
+  affiliation = "direct"
+}
+
+data "github_repository_teams" "this" {
+  count = var.detect_unmanaged_access ? 1 : 0
+
+  full_name = github_repository.this.full_name
+}
+
+locals {
+  # GitHub logins and team names are case-insensitive. A team is declared by
+  # its slug or its name, the key of the organization module's team_ids.
+  declared_collaborators = [for user in keys(local.collaborators) : lower(user)]
+  declared_teams         = [for team in keys(local.teams) : lower(team)]
+
+  unmanaged_collaborators = var.detect_unmanaged_access ? sort([
+    for c in data.github_collaborators.direct[0].collaborator : "${c.login} (${c.permission})"
+    if !contains(local.declared_collaborators, lower(c.login))
+  ]) : []
+
+  unmanaged_teams = var.detect_unmanaged_access ? sort([
+    for t in data.github_repository_teams.this[0].teams : "${t.slug} (${t.permission})"
+    if !contains(local.declared_teams, lower(t.slug)) && !contains(local.declared_teams, lower(t.name))
+  ]) : []
+}
+
+check "unmanaged_collaborators" {
+  assert {
+    condition     = length(local.unmanaged_collaborators) == 0
+    error_message = "${var.repository_name} has direct collaborators that collaborators doesn't declare: ${join(", ", local.unmanaged_collaborators)}. Declare them, or remove their access on GitHub."
+  }
+}
+
+check "unmanaged_teams" {
+  assert {
+    condition     = length(local.unmanaged_teams) == 0
+    error_message = "${var.repository_name} grants access to teams that teams doesn't declare: ${join(", ", local.unmanaged_teams)}. Declare them, or remove their access on GitHub."
+  }
+}
+
 locals {
   # As with teams, a null installation ID means "not managed".
   app_installations = { for name, id in var.app_installations : name => id if id != null }

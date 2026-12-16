@@ -62,6 +62,99 @@ resource "github_team_membership" "this" {
   role     = each.value.role
 }
 
+# Access granted outside this module, such as by hand on GitHub. Read only when
+# detect_unmanaged_access is set. The checks below warn at plan and change
+# nothing. Changes to declared memberships, such as a role, already show as
+# drift.
+data "github_organization_teams" "all" {
+  count = var.detect_unmanaged_access ? 1 : 0
+
+  summary_only = true
+}
+
+# Members of child teams are left out: they belong to the child team.
+data "github_team" "managed" {
+  for_each = var.detect_unmanaged_access ? var.teams : {}
+
+  slug            = github_team.this[each.key].slug
+  membership_type = "immediate"
+}
+
+# Without summary_only the provider reads every member's email, so this needs a
+# token with the read:user or user:email scope. A GitHub App token can't.
+data "github_organization" "members" {
+  count = var.detect_unmanaged_access && var.known_members != null ? 1 : 0
+
+  name         = var.org_name
+  summary_only = false
+}
+
+locals {
+  # GitHub logins and team names are case-insensitive.
+  team_names = [for name in keys(var.teams) : lower(name)]
+  team_users = { for name, t in var.teams : name => [for u in concat(t.members, t.maintainers) : lower(u)] }
+
+  known_admins = var.known_members == null ? [] : [for u in var.known_members.admins : lower(u)]
+  known_users = distinct(concat(
+    local.known_admins,
+    var.known_members == null ? [] : [for u in var.known_members.members : lower(u)],
+    flatten(values(local.team_users)),
+  ))
+
+  unmanaged_teams = var.detect_unmanaged_access ? sort([
+    for t in data.github_organization_teams.all[0].teams : t.name
+    if !contains(local.team_names, lower(t.name))
+  ]) : []
+
+  unmanaged_team_members = sort(flatten([
+    for name, team in data.github_team.managed : [
+      for login in team.members : "${login} (${name})"
+      if !contains(local.team_users[name], lower(login))
+    ]
+  ]))
+
+  org_users = length(data.github_organization.members) == 0 ? [] : data.github_organization.members[0].users
+
+  unmanaged_members = sort([
+    for u in local.org_users : "${u.login} (${upper(u.role) == "ADMIN" ? "owner" : "member"})"
+    if !contains(local.known_users, lower(u.login))
+  ])
+
+  # Known members whose role isn't the one known_members gives them.
+  changed_roles = sort([
+    for u in local.org_users : "${u.login} (${upper(u.role) == "ADMIN" ? "owner" : "member"})"
+    if contains(local.known_users, lower(u.login)) && (upper(u.role) == "ADMIN") != contains(local.known_admins, lower(u.login))
+  ])
+}
+
+check "unmanaged_teams" {
+  assert {
+    condition     = length(local.unmanaged_teams) == 0
+    error_message = "The organization has teams that teams doesn't declare: ${join(", ", local.unmanaged_teams)}. Declare them, or delete them on GitHub."
+  }
+}
+
+check "unmanaged_team_members" {
+  assert {
+    condition     = length(local.unmanaged_team_members) == 0
+    error_message = "Teams have members that teams doesn't declare: ${join(", ", local.unmanaged_team_members)}. Declare them, or remove them from the team on GitHub."
+  }
+}
+
+check "unmanaged_members" {
+  assert {
+    condition     = length(local.unmanaged_members) == 0
+    error_message = "The organization has members that neither teams nor known_members declares: ${join(", ", local.unmanaged_members)}. Declare them, or remove them from the organization on GitHub."
+  }
+}
+
+check "changed_member_roles" {
+  assert {
+    condition     = length(local.changed_roles) == 0
+    error_message = "Organization members have a role known_members doesn't give them: ${join(", ", local.changed_roles)}. Owners belong in known_members.admins, and no one else does. Fix known_members, or change the role on GitHub."
+  }
+}
+
 resource "github_organization_ruleset" "rulesets" {
   for_each = var.rulesets
 

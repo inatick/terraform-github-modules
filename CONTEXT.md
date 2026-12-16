@@ -35,6 +35,9 @@ released tag. This repo has no backend and manages no real infrastructure.
 - **Direct collaborator**: a user granted a permission on one repository
   (`github_repository_collaborator`), not through a team. GitHub calls this
   direct access.
+- **Unmanaged access**: access that GitHub grants but no module input declares,
+  such as a team member or collaborator added by hand. `detect_unmanaged_access`
+  reports it as a plan warning and never removes it.
 - **App installation**: a GitHub App installed in the organization. These
   modules only choose which repositories it can access
   (`github_app_installation_repository`), when it's set to selected

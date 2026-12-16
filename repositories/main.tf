@@ -239,6 +239,7 @@ module "repository" {
   sha_pinning_required             = try(each.value.settings.sha_pinning_required, null)
   default_workflow_permissions     = try(each.value.settings.default_workflow_permissions, null)
   can_approve_pull_request_reviews = try(each.value.settings.can_approve_pull_request_reviews, null)
+  detect_unmanaged_access          = try(each.value.settings.detect_unmanaged_access, null)
 
   rulesets = contains(local.skip_rulesets, each.key) ? {} : each.value.rulesets
   teams    = each.value.teams

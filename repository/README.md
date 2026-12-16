@@ -158,6 +158,36 @@ Prefer [team access](#team-access) for organization members: a team is granted
 once and its membership is managed in one place. Direct collaborators suit
 outside collaborators, who can't join teams.
 
+## Unmanaged access
+
+Teams and collaborators only manage the access they list, so access granted by
+hand on GitHub goes unnoticed. With `detect_unmanaged_access = true`, plans
+read the repository's teams and direct collaborators and warn about any that
+`teams` and `collaborators` don't declare. Nothing is changed:
+
+```text
+Warning: Check block assertion failed
+
+example has direct collaborators that collaborators doesn't declare: hubot
+(admin). Declare them, or remove their access on GitHub.
+```
+
+`-compact-warnings` leaves the message out. `tofu show -json` on a saved plan
+has it under `.checks`.
+
+- A team counts as declared under its slug or its name. Teams given by a
+  numeric ID can't be matched and are always reported.
+- A user or team set to `null` isn't declared, so access they still have is
+  reported.
+- Permission changes to declared access already show as drift, so the checks
+  don't repeat them.
+- The token must be able to list the repository's collaborators and teams.
+- For a repository that doesn't exist yet, the checks are known after apply.
+- Access through organization membership (the base permission) and
+  organization owners isn't direct access and isn't reported. The
+  [organization](../organization/README.md#unmanaged-access) module checks
+  members and teams.
+
 ## GitHub App installations
 
 `app_installations` adds the repository to GitHub Apps that are already
@@ -478,6 +508,7 @@ values. GitHub can reject a value looser than the organization's setting.
 | dependabot\_security\_updates | Whether Dependabot opens pull requests that fix vulnerable dependencies. Needs Dependabot alerts (vulnerability\_alerts). null (the default) leaves it as it is on GitHub. Changing a set value back to null turns it off, because the provider disables it when it stops managing it. | `bool` | `null` | no |
 | deploy\_keys | Deploy keys, keyed by title: an SSH public key and whether it is read-only<br/>(the default). Keys not listed are left alone. A null key is not managed.<br/>Changing a key or read\_only replaces the deploy key. GitHub rejects a<br/>public key that is already used by another repository or by a user. | <pre>map(object({<br/>    key       = string<br/>    read_only = optional(bool, true)<br/>  }))</pre> | `{}` | no |
 | description | Description of the repository | `string` | `""` | no |
+| detect\_unmanaged\_access | Warn at plan about direct collaborators and teams with access to the<br/>repository that collaborators and teams don't declare, such as access<br/>granted by hand. Nothing is changed. Plans then read the repository's<br/>collaborators and teams, so the token must be able to list them. | `bool` | `false` | no |
 | environments | Deployment environments to manage, keyed by name. Environments not listed<br/>are left alone. A null environment is not managed. wait\_timer is in minutes.<br/>reviewers.teams takes keys of team\_ids or numeric team IDs, and<br/>reviewers.users takes numeric user IDs. branch\_patterns and tag\_patterns<br/>limit which branches and tags can deploy: with neither, all of them can.<br/>Removing a managed environment deletes it from GitHub, with its secrets and<br/>variables. | <pre>map(object({<br/>    wait_timer          = optional(number, 0)<br/>    can_admins_bypass   = optional(bool, true)<br/>    prevent_self_review = optional(bool, false)<br/>    reviewers = optional(object({<br/>      teams = optional(set(string), [])<br/>      users = optional(set(number), [])<br/>    }), {})<br/>    branch_patterns = optional(set(string), [])<br/>    tag_patterns    = optional(set(string), [])<br/>  }))</pre> | `{}` | no |
 | github\_owned\_actions\_allowed | Whether actions owned by GitHub may run. Required when allowed\_actions = "selected", otherwise ignored. | `bool` | `null` | no |
 | gitignore\_template | The gitignore template to use | `string` | `""` | no |
