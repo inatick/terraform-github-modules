@@ -66,6 +66,39 @@ variable "teams" {
   }
 }
 
+variable "detect_unmanaged_access" {
+  type        = bool
+  default     = false
+  nullable    = false
+  description = <<-EOT
+    Warn at plan about access granted outside this module, such as by hand:
+    teams that teams doesn't declare, and team members it doesn't list. With
+    known_members, also organization members and owners it doesn't declare.
+    Nothing is changed.
+  EOT
+}
+
+variable "known_members" {
+  type = object({
+    admins  = optional(list(string), [])
+    members = optional(list(string), [])
+  })
+  default     = null
+  description = <<-EOT
+    Organization members that detect_unmanaged_access expects, by role. admins
+    are the organization's owners. members are the members in no team: team
+    members and maintainers are expected already, with the member role. Null
+    skips the organization member check, which needs a token with the
+    read:user or user:email scope (a GitHub App token can't do it).
+    Membership itself isn't managed.
+  EOT
+
+  validation {
+    condition     = var.known_members == null ? true : length(setintersection(var.known_members.admins, var.known_members.members)) == 0
+    error_message = "A user can't be in both known_members.admins and known_members.members."
+  }
+}
+
 variable "rulesets" {
   description = <<-EOT
     Organization rulesets, keyed by ruleset name. They need GitHub Team or

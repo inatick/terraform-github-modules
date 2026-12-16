@@ -395,6 +395,18 @@ variable "collaborators" {
   }
 }
 
+variable "detect_unmanaged_access" {
+  type        = bool
+  default     = false
+  nullable    = false
+  description = <<-EOT
+    Warn at plan about direct collaborators and teams with access to the
+    repository that collaborators and teams don't declare, such as access
+    granted by hand. Nothing is changed. Plans then read the repository's
+    collaborators and teams, so the token must be able to list them.
+  EOT
+}
+
 variable "app_installations" {
   type        = map(string)
   default     = {}
