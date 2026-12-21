@@ -153,3 +153,18 @@ run "rejects_user_in_both_roles" {
 
   expect_failures = [var.known_members]
 }
+
+run "member_check_can_be_turned_off" {
+  command = plan
+
+  variables {
+    detect_unmanaged_access  = true
+    detect_unmanaged_members = false
+    known_members            = { admins = ["owner"] }
+  }
+
+  assert {
+    condition     = length(data.github_organization.members) == 0
+    error_message = "detect_unmanaged_members = false should skip reading organization members, which a GitHub App token can't do."
+  }
+}

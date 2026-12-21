@@ -29,6 +29,10 @@ released tag. This repo has no backend and manages no real infrastructure.
 - **Resolved configuration**: a repository's effective settings and rulesets
   after merging its profiles and overrides. The `resolved` output of
   `repositories`.
+- **Organization membership**: who is in the organization, as an owner or a
+  member (`github_membership`). `organization/` manages it only with
+  `manage_members`, from `known_members` and the teams. Distinct from team
+  membership.
 - **Team access**: a permission a repository grants to a team
   (`github_team_repository`). Distinct from team membership, which
   `organization/` manages.

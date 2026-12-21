@@ -47,6 +47,31 @@ resource "github_team" "this" {
   ldap_dn              = each.value.ldap_dn
 }
 
+# Organization membership, when manage_members is set: every owner in
+# known_members.admins, every member in known_members.members, and every team
+# member and maintainer. Owners get the admin role and everyone else the member
+# role. Removing someone from all of these removes them from the organization;
+# moving them from admins to members or a team demotes them. Members nobody
+# declares are left alone (detect_unmanaged_access reports them). Adding someone
+# who isn't in the organization sends them an invitation.
+resource "github_membership" "this" {
+  for_each = local.managed_members
+
+  username = each.value.username
+  role     = each.value.role
+
+  lifecycle {
+    precondition {
+      condition     = var.known_members != null
+      error_message = "manage_members needs known_members: without it every owner would become a member. Set known_members.admins to the organization's owners."
+    }
+    precondition {
+      condition     = length(local.known_admins) >= var.min_admins
+      error_message = "known_members.admins lists ${length(local.known_admins)} owner(s), fewer than min_admins (${var.min_admins}). Removing owners below that could lock everyone out of the organization."
+    }
+  }
+}
+
 resource "github_team_membership" "this" {
   for_each = {
     for pair in flatten([
@@ -60,6 +85,10 @@ resource "github_team_membership" "this" {
   team_id  = github_team.this[each.value.team].id
   username = each.value.member
   role     = each.value.role
+
+  # With manage_members, someone joins the organization before their teams and
+  # leaves their teams before the organization.
+  depends_on = [github_membership.this]
 }
 
 # Access granted outside this module, such as by hand on GitHub. Read only when
@@ -83,7 +112,7 @@ data "github_team" "managed" {
 # Without summary_only the provider reads every member's email, so this needs a
 # token with the read:user or user:email scope. A GitHub App token can't.
 data "github_organization" "members" {
-  count = var.detect_unmanaged_access && var.known_members != null ? 1 : 0
+  count = var.detect_unmanaged_access && var.detect_unmanaged_members && var.known_members != null ? 1 : 0
 
   name         = var.org_name
   summary_only = false
@@ -94,12 +123,26 @@ locals {
   team_names = [for name in keys(var.teams) : lower(name)]
   team_users = { for name, t in var.teams : name => [for u in concat(t.members, t.maintainers) : lower(u)] }
 
-  known_admins = var.known_members == null ? [] : [for u in var.known_members.admins : lower(u)]
+  known_admins = var.known_members == null ? [] : distinct([for u in var.known_members.admins : lower(u)])
   known_users = distinct(concat(
     local.known_admins,
     var.known_members == null ? [] : [for u in var.known_members.members : lower(u)],
     flatten(values(local.team_users)),
   ))
+
+  # lower(login) => { username, role } for manage_members. A login listed more
+  # than once, in any case, is managed once, with the case it's first listed in.
+  member_logins = var.known_members == null ? flatten([for t in values(var.teams) : concat(t.maintainers, t.members)]) : concat(
+    var.known_members.admins,
+    var.known_members.members,
+    flatten([for t in values(var.teams) : concat(t.maintainers, t.members)]),
+  )
+  managed_members = var.manage_members ? {
+    for login in distinct([for u in local.member_logins : lower(u)]) : login => {
+      username = [for u in local.member_logins : u if lower(u) == login][0]
+      role     = contains(local.known_admins, login) ? "admin" : "member"
+    }
+  } : {}
 
   unmanaged_teams = var.detect_unmanaged_access ? sort([
     for t in data.github_organization_teams.all[0].teams : t.name
