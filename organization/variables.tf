@@ -78,6 +78,19 @@ variable "detect_unmanaged_access" {
   EOT
 }
 
+variable "detect_unmanaged_members" {
+  type        = bool
+  default     = true
+  nullable    = false
+  description = <<-EOT
+    With detect_unmanaged_access and known_members, also compare the
+    organization's members and owners with known_members. That reads every
+    member's email, which needs a token with the read:user or user:email scope:
+    set false when planning with a GitHub App token. Teams and team members are
+    still checked, and manage_members still works.
+  EOT
+}
+
 variable "known_members" {
   type = object({
     admins  = optional(list(string), [])
@@ -85,17 +98,41 @@ variable "known_members" {
   })
   default     = null
   description = <<-EOT
-    Organization members that detect_unmanaged_access expects, by role. admins
-    are the organization's owners. members are the members in no team: team
-    members and maintainers are expected already, with the member role. Null
-    skips the organization member check, which needs a token with the
-    read:user or user:email scope (a GitHub App token can't do it).
-    Membership itself isn't managed.
+    Organization members, by role. admins are the organization's owners.
+    members are the members in no team: team members and maintainers are
+    expected already, with the member role. detect_unmanaged_access compares
+    them with the organization (see detect_unmanaged_members); null skips that
+    check. With manage_members they're also managed.
   EOT
 
   validation {
     condition     = var.known_members == null ? true : length(setintersection(var.known_members.admins, var.known_members.members)) == 0
     error_message = "A user can't be in both known_members.admins and known_members.members."
+  }
+}
+
+variable "manage_members" {
+  type        = bool
+  default     = false
+  nullable    = false
+  description = <<-EOT
+    Manage organization membership: known_members.admins become owners, and
+    known_members.members and every team member and maintainer become members.
+    Removing someone from all of them removes them from the organization.
+    Needs known_members. Members nobody declares are left alone. Adopt existing
+    members with import blocks (ID "<org>:<login>") before turning it on.
+  EOT
+}
+
+variable "min_admins" {
+  type        = number
+  default     = 1
+  nullable    = false
+  description = "With manage_members, the fewest owners known_members.admins may list. Plans fail below it, so that one change can't remove every owner."
+
+  validation {
+    condition     = var.min_admins >= 1 && floor(var.min_admins) == var.min_admins
+    error_message = "min_admins must be a whole number, 1 or more: an organization needs an owner."
   }
 }
 

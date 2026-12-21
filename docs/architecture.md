@@ -29,7 +29,7 @@ plan or apply ([ADR 0002](adr/0002-module-repo-ci-without-plan-apply.md)).
 
 | Module | Resources | Inputs it depends on |
 |--------|-----------|----------------------|
-| `organization` | `github_organization_settings`, `github_team`, `github_team_membership`, `github_organization_ruleset`, `data.github_organization` | none |
+| `organization` | `github_organization_settings`, `github_team`, `github_team_membership`, `github_membership` (only with `manage_members`), `github_organization_ruleset`, `data.github_organization` | none |
 | `repository` | `github_repository`, `github_repository_vulnerability_alerts`, `github_repository_dependabot_security_updates`, `github_repository_ruleset`, `github_team_repository`, `github_repository_collaborator`, `github_app_installation_repository`, `github_repository_deploy_key`, `github_issue_label`, `github_repository_milestone`, `github_repository_environment`, `github_repository_environment_deployment_policy`, `github_actions_repository_permissions`, `github_workflow_repository_permissions` | none (`team_ids` optional) |
 | `repositories` | `module.repository` per repository, `data.github_organization` (plan lookup), `data.github_organization_app_installations` (only when an installation is used) | `owner` (`team_ids` optional) |
 
